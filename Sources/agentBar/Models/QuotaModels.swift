@@ -3,6 +3,7 @@ import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable, Codable {
     case providers
+    case usage
     case credentials
     case extensions
 
@@ -11,6 +12,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Codable {
     var title: String {
         switch self {
         case .providers: return "平台管理"
+        case .usage: return "使用量"
         case .credentials: return "密钥与代理"
         case .extensions: return "扩展平台"
         }
@@ -97,14 +99,19 @@ struct QuotaWindow: Identifiable, Codable, Equatable {
         }
     }
 
-    func formattedPrimaryValue(showUsed: Bool) -> String {
+    func expired(at now: Date = Date()) -> Bool {
+        guard let resetsAt else { return false }
+        return resetsAt <= now
+    }
+
+    func formattedPrimaryValue(showUsed: Bool, now: Date = Date()) -> String {
+        guard !expired(at: now) else { return "待同步" }
         switch kind {
         case .percentage:
-            if showUsed {
-                return "已用 \(Int(round(usedPercent)))%"
-            } else {
-                return "剩余 \(Int(round(remainingPercent)))%"
-            }
+            let number = showUsed ? usedPercent : remainingPercent
+            guard number.isFinite else { return "待同步" }
+            let value = number > 0 && number < 0.5 ? "<1" : (number >= 99.5 && number < 100 ? ">99" : "\(Int(number.rounded()))")
+            return (showUsed ? "已用 " : "剩余 ") + value + "%"
         case .balance(let amount, let currency, _):
             let symbol = Self.currencySymbol(for: currency)
             return String(format: "%@%.2f", symbol, amount)
@@ -163,6 +170,25 @@ struct AgentQuotaSnapshot: Identifiable, Equatable {
     let sourceLabel: String
     let updatedAt: Date
     let isInstalled: Bool
+    var issue: String? = nil
+    var retryAfter: Date? = nil
+    var unverified = false
+    var accountKey: String? = nil
+
+    var panelWindows: [QuotaWindow] {
+        guard id == "codex" else { return windows }
+        let main = windows.filter { $0.id == "codex-primary" || $0.id == "codex-secondary" }
+        return main.isEmpty ? windows : main
+    }
+
+    func stale(at now: Date, interval: Int) -> Bool {
+        issue != nil || unverified || updatedAt > now.addingTimeInterval(60) ||
+            now.timeIntervalSince(updatedAt) > TimeInterval(120 * max(1, min(60, interval)))
+    }
+
+    func hasExpiredWindow(at now: Date) -> Bool {
+        panelWindows.contains { $0.expired(at: now) }
+    }
 
     var accentColor: Color {
         Color(hex: accentHex)
@@ -185,6 +211,7 @@ enum QuotaTimeFormatter {
     ) -> String? {
         guard let date else { return nil }
         let interval = date.timeIntervalSince(now)
+        if interval <= 0 { return "已到重置时间，等待新数据" }
         if interval <= 60 {
             return "即将重置"
         }
@@ -218,6 +245,20 @@ enum QuotaTimeFormatter {
         } else {
             return "还剩 \(days) 天 \(remHours) 小时重置"
         }
+    }
+
+    static func age(_ date: Date, now: Date = Date()) -> String {
+        let seconds = now.timeIntervalSince(date)
+        if date == .distantPast || seconds < -60 { return "时间未知" }
+        if seconds < 60 { return "不足 1 分钟前" }
+        if seconds < 3600 { return "\(Int(seconds / 60)) 分钟前" }
+        if seconds < 86400 { return "\(Int(seconds / 3600)) 小时前" }
+        return "\(Int(seconds / 86400)) 天前"
+    }
+
+    static func absolute(_ date: Date) -> String {
+        if date == .distantPast { return "时间未知" }
+        return date.formatted(.dateTime.month().day().weekday().hour().minute().locale(Locale(identifier: "zh_CN")))
     }
 
     static func relativeUpdateText(from date: Date?, now: Date = Date()) -> String {

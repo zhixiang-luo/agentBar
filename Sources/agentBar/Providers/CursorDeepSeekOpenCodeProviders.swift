@@ -16,24 +16,10 @@ struct CursorProvider: QuotaProvider {
             || fm.fileExists(atPath: cursorDot.path)
             || !apiKey.isEmpty
 
-        // 1. 本地缓存优先
-        if let payload = context.store.readStandardCache(for: descriptor.id) {
-            let windows = payload.windows.enumerated().compactMap { $0.element.toQuotaWindow(index: $0.offset) }
-            if !windows.isEmpty {
-                let updatedAt = payload.updatedAt.map { Date(timeIntervalSince1970: $0) } ?? now
-                return AgentQuotaSnapshot(
-                    id: descriptor.id,
-                    name: descriptor.name,
-                    badge: payload.subtitle ?? "月度额度",
-                    accentHex: descriptor.accentHex,
-                    symbolName: descriptor.symbolName,
-                    status: .active,
-                    windows: windows,
-                    sourceLabel: "本地缓存读取",
-                    updatedAt: updatedAt,
-                    isInstalled: true
-                )
-            }
+        let cache = cachedSnapshot(context, badge: "团队预算")
+        if let cache {
+            if apiKey.isEmpty || cache.usable(context) { return cache }
+            await context.interim?(cache)
         }
 
         // 2. 官方 Admin Spend API（配置密钥时可用）
@@ -43,16 +29,21 @@ struct CursorProvider: QuotaProvider {
                 return AgentQuotaSnapshot(
                     id: descriptor.id,
                     name: descriptor.name,
-                    badge: "月度账期",
+                    badge: "团队预算",
                     accentHex: descriptor.accentHex,
                     symbolName: descriptor.symbolName,
                     status: .active,
                     windows: windows,
-                    sourceLabel: "官方接口同步",
-                    updatedAt: now,
+                    sourceLabel: "团队消费与本机设置的参考预算",
+                    updatedAt: Date(),
                     isInstalled: true
                 )
             } catch {
+                if var cache {
+                    cache.issue = "未能核对最新团队消费，保留本地记录。"
+                    cache.retryAfter = (error as? RetryDelay)?.until
+                    return cache
+                }
                 return AgentQuotaSnapshot(
                     id: descriptor.id,
                     name: descriptor.name,
@@ -63,7 +54,7 @@ struct CursorProvider: QuotaProvider {
                     windows: [],
                     sourceLabel: "官方接口",
                     updatedAt: now,
-                    isInstalled: true
+                    isInstalled: true, retryAfter: (error as? RetryDelay)?.until
                 )
             }
         }
@@ -119,6 +110,7 @@ struct CursorProvider: QuotaProvider {
 
         let session = HTTPClient.makeSession(proxyURL: config.proxyURL)
         let (data, response) = try await session.data(for: req)
+        try RetryDelay.check(response)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw NSError(domain: "CursorProvider", code: code, userInfo: [NSLocalizedDescriptionKey: "HTTP 状态码 \(code)"])
@@ -128,34 +120,26 @@ struct CursorProvider: QuotaProvider {
             throw NSError(domain: "CursorProvider", code: -2, userInfo: [NSLocalizedDescriptionKey: "返回数据格式无效"])
         }
 
-        var spendCents = 0.0
-        if let members = json["teamMemberSpend"] as? [[String: Any]] {
-            for member in members {
-                if let cents = (member["spendCents"] as? NSNumber)?.doubleValue {
-                    spendCents += cents
-                }
-            }
-        } else if let total = (json["overallSpendCents"] as? NSNumber)?.doubleValue {
-            spendCents = total
+        let spendCents: Double
+        if let amount = (json["overallSpendCents"] as? NSNumber)?.doubleValue {
+            spendCents = amount
+        } else if let members = json["teamMemberSpend"] as? [[String: Any]], !members.isEmpty,
+                  members.allSatisfy({ $0["spendCents"] is NSNumber }) {
+            spendCents = members.compactMap { ($0["spendCents"] as? NSNumber)?.doubleValue }.reduce(0, +)
+        } else {
+            throw NSError(domain: "CursorProvider", code: -3, userInfo: [NSLocalizedDescriptionKey: "未提供团队消费金额"])
         }
 
         let spentUSD = spendCents / 100.0
         let budget = max(config.cursorMonthlyBudgetUSD, 1.0)
         let usedPct = min(max((spentUSD / budget) * 100.0, 0), 100)
 
-        let nextMonthStart: Date? = {
-            let cal = Calendar.current
-            let now = Date()
-            guard let startOfMonth = cal.date(from: cal.dateComponents([.year, .month], from: now)) else { return nil }
-            return cal.date(byAdding: .month, value: 1, to: startOfMonth)
-        }()
-
         return [
             QuotaWindow(
                 id: "cursor-monthly",
-                label: "本月预算额度",
+                label: "团队参考预算",
                 kind: .percentage(usedPercent: usedPct),
-                resetsAt: nextMonthStart,
+                resetsAt: nil,
                 detail: String(format: "已消费 $%.2f / $%.0f", spentUSD, budget)
             )
         ]
@@ -197,7 +181,7 @@ struct DeepSeekProvider: QuotaProvider {
                 status: .active,
                 windows: windows,
                 sourceLabel: "官方接口实时查询",
-                updatedAt: now,
+                updatedAt: Date(),
                 isInstalled: true
             )
         } catch {
@@ -211,7 +195,7 @@ struct DeepSeekProvider: QuotaProvider {
                 windows: [],
                 sourceLabel: "官方余额接口",
                 updatedAt: now,
-                isInstalled: true
+                isInstalled: true, retryAfter: (error as? RetryDelay)?.until
             )
         }
     }
@@ -233,18 +217,19 @@ struct DeepSeekProvider: QuotaProvider {
 
         let session = HTTPClient.makeSession(proxyURL: config.proxyURL, timeout: 12.0)
         let (data, response) = try await session.data(for: req)
+        try RetryDelay.check(response)
         guard let http = response as? HTTPURLResponse else {
             throw NSError(domain: "DeepSeekProvider", code: -1, userInfo: [NSLocalizedDescriptionKey: "网络无有效响应"])
         }
         guard (200...299).contains(http.statusCode) else {
-            let reason = Self.friendlyHTTPError(statusCode: http.statusCode, data: data)
+            let reason = Self.friendlyHTTPError(statusCode: http.statusCode)
             throw NSError(domain: "DeepSeekProvider", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: reason])
         }
 
         return try Self.parseBalanceJSON(data: data, referenceCap: config.deepseekReferenceCap)
     }
 
-    private static func friendlyHTTPError(statusCode: Int, data: Data) -> String {
+    private static func friendlyHTTPError(statusCode: Int) -> String {
         if statusCode == 401 {
             return "API Key 无效或已失效（HTTP 401），请核对是否复制完整且无多余空格"
         }
@@ -253,11 +238,6 @@ struct DeepSeekProvider: QuotaProvider {
         }
         if statusCode == 403 {
             return "请求被拒绝（HTTP 403），若开启了海外代理请将 api.deepseek.com 设为直连"
-        }
-        if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let err = obj["error"] as? [String: Any],
-           let msg = err["message"] as? String, !msg.isEmpty {
-            return "HTTP \(statusCode)：\(msg)"
         }
         return "HTTP 状态码 \(statusCode)"
     }
@@ -271,25 +251,18 @@ struct DeepSeekProvider: QuotaProvider {
         let infos = (root["balance_infos"] as? [[String: Any]]) ?? []
         let cap = max(referenceCap, 1.0)
 
-        if infos.isEmpty {
-            return [
-                QuotaWindow(
-                    id: "deepseek-empty",
-                    label: "账户可用余额（CNY）",
-                    kind: .balance(amount: 0.0, currency: "CNY", referenceCap: cap),
-                    resetsAt: nil,
-                    detail: isAvailable ? "当前余额为 0" : "余额不足"
-                )
-            ]
-        }
-
-        return infos.enumerated().map { idx, info in
-            let currency = (info["currency"] as? String) ?? "CNY"
-            let total = extractDouble(info["total_balance"]) ?? 0.0
-            let granted = extractDouble(info["granted_balance"]) ?? 0.0
-            let toppedUp = extractDouble(info["topped_up_balance"]) ?? 0.0
+        let invalid = NSError(domain: "DeepSeekProvider", code: -3, userInfo: [NSLocalizedDescriptionKey: "未返回有效的账户余额"])
+        guard !infos.isEmpty else { throw invalid }
+        return try infos.enumerated().map { idx, info in
+            guard let currency = info["currency"] as? String, !currency.isEmpty,
+                  let total = extractDouble(info["total_balance"]), total.isFinite else { throw invalid }
             let symbol = QuotaWindow.currencySymbol(for: currency)
-            let detail = String(format: "充值 %@%.2f · 赠送 %@%.2f", symbol, toppedUp, symbol, granted)
+            let detail: String
+            if let toppedUp = extractDouble(info["topped_up_balance"]), let granted = extractDouble(info["granted_balance"]) {
+                detail = String(format: "充值 %@%.2f · 赠送 %@%.2f", symbol, toppedUp, symbol, granted)
+            } else {
+                detail = String(format: "参考满额 %@%.2f", symbol, cap)
+            }
             return QuotaWindow(
                 id: "deepseek-\(currency)-\(idx)",
                 label: "账户可用余额（\(currency)）",
@@ -321,24 +294,10 @@ struct OpenCodeProvider: QuotaProvider {
         let customCmd = context.config.opencodeCommand.trimmingCharacters(in: .whitespacesAndNewlines)
         let installed = bin != nil || fm.fileExists(atPath: configDir.path) || fm.fileExists(atPath: dataDir.path) || !customCmd.isEmpty
 
-        // 1. 本地标准缓存
-        if let payload = context.store.readStandardCache(for: descriptor.id) {
-            let windows = payload.windows.enumerated().compactMap { $0.element.toQuotaWindow(index: $0.offset) }
-            if !windows.isEmpty {
-                let updatedAt = payload.updatedAt.map { Date(timeIntervalSince1970: $0) } ?? now
-                return AgentQuotaSnapshot(
-                    id: descriptor.id,
-                    name: descriptor.name,
-                    badge: payload.subtitle ?? "本地额度",
-                    accentHex: descriptor.accentHex,
-                    symbolName: descriptor.symbolName,
-                    status: .active,
-                    windows: windows,
-                    sourceLabel: "本地缓存读取",
-                    updatedAt: updatedAt,
-                    isInstalled: true
-                )
-            }
+        let cache = cachedSnapshot(context, badge: "本地额度")
+        if let cache {
+            if customCmd.isEmpty || cache.usable(context) { return cache }
+            await context.interim?(cache)
         }
 
         // 2. 用户配置的自定义采集命令
@@ -358,10 +317,14 @@ struct OpenCodeProvider: QuotaProvider {
                         status: .active,
                         windows: windows,
                         sourceLabel: "自定义命令同步",
-                        updatedAt: now,
+                        updatedAt: StandardQuotaPayload.WindowItem.parseDate(epoch: payload.updatedAt, iso: nil) ?? Date(),
                         isInstalled: true
                     )
                 }
+            }
+            if var cache {
+                cache.issue = "OpenCode 采集命令未返回有效额度。"
+                return cache
             }
             return AgentQuotaSnapshot(
                 id: descriptor.id,

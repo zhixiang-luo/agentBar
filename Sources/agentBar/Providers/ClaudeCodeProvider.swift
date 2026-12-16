@@ -3,80 +3,40 @@ import Foundation
 struct ClaudeCodeProvider: QuotaProvider {
     let descriptor = ProviderRegistry.builtInDescriptors[0]
 
+    static func supportsLimits(_ version: String) -> Bool {
+        version.compare("2.1.80", options: .numeric) != .orderedAscending
+    }
+
     func fetch(context: ProviderContext) async -> AgentQuotaSnapshot {
-        let now = Date()
         let fm = FileManager.default
-        let claudeDir = fm.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
-        let installed = fm.fileExists(atPath: claudeDir.path) || ShellRunner.findExecutable(named: "claude") != nil
+        let executable = ShellRunner.findExecutable(named: "claude")
+        let installed = executable != nil || fm.fileExists(atPath: fm.homeDirectoryForCurrentUser.appendingPathComponent(".claude").path)
+        let source = "Claude Code 状态栏"
+        let cache = cachedSnapshot(context, badge: "订阅额度", source: source)
+        if let cache, cache.usable(context) { return cache }
+        if let cache { await context.interim?(cache) }
 
-        // 1. 优先读取官方 statusLine 钩子写入的本地实时缓存
-        if let payload = context.store.readStandardCache(for: descriptor.id) {
-            let windows = payload.windows.enumerated().compactMap { $0.element.toQuotaWindow(index: $0.offset) }
-            if !windows.isEmpty {
-                let updatedAt = payload.updatedAt.map { Date(timeIntervalSince1970: $0) } ?? now
-                return AgentQuotaSnapshot(
-                    id: descriptor.id,
-                    name: descriptor.name,
-                    badge: payload.subtitle ?? "订阅额度",
-                    accentHex: descriptor.accentHex,
-                    symbolName: descriptor.symbolName,
-                    status: .active,
-                    windows: windows,
-                    sourceLabel: "本地状态栏实时同步",
-                    updatedAt: updatedAt,
-                    isInstalled: true
-                )
+        func status(_ badge: String, _ state: ProviderStatus) -> AgentQuotaSnapshot {
+            AgentQuotaSnapshot(id: descriptor.id, name: descriptor.name, badge: badge, accentHex: descriptor.accentHex,
+                               symbolName: descriptor.symbolName, status: state, windows: [], sourceLabel: source,
+                               updatedAt: Date(), isInstalled: installed)
+        }
+        guard installed else { return cache ?? status("未安装", .unavailable(reason: "未检测到本机 Claude Code")) }
+        if let executable, let version = await CLIVersions.shared.version(executable), !Self.supportsLimits(version) {
+            let hint = "检测到 Claude Code \(version)。请更新到 2.1.80 或更高版本后再同步订阅额度。"
+            if var cache {
+                cache.issue = hint
+                return cache
             }
+            return status("需更新", .needsSetup(hint: hint, action: nil))
         }
-
-        guard installed else {
-            return AgentQuotaSnapshot(
-                id: descriptor.id,
-                name: descriptor.name,
-                badge: "未安装",
-                accentHex: descriptor.accentHex,
-                symbolName: descriptor.symbolName,
-                status: .unavailable(reason: "未检测到本机 Claude Code"),
-                windows: [],
-                sourceLabel: "本地检测",
-                updatedAt: now,
-                isInstalled: false
-            )
+        if let cache { return cache }
+        guard ClaudeHookInstaller.isInstalled else {
+            return status("待开启同步", .needsSetup(hint: "开启 statusLine 后读取额度，不自动发送对话。需要 Claude Code 2.1.80 或更高版本。", action: .installClaudeHook))
         }
-
-        // 2. 已安装但尚未收到钩子数据
-        if ClaudeHookInstaller.isInstalled {
-            return AgentQuotaSnapshot(
-                id: descriptor.id,
-                name: descriptor.name,
-                badge: "等待同步",
-                accentHex: descriptor.accentHex,
-                symbolName: descriptor.symbolName,
-                status: .needsSetup(
-                    hint: "实时采集钩子已就绪，在 Claude Code 发起一次对话后将自动显示 5 小时与周额度。",
-                    action: nil
-                ),
-                windows: [],
-                sourceLabel: "等待首次同步",
-                updatedAt: now,
-                isInstalled: true
-            )
-        } else {
-            return AgentQuotaSnapshot(
-                id: descriptor.id,
-                name: descriptor.name,
-                badge: "待开启同步",
-                accentHex: descriptor.accentHex,
-                symbolName: descriptor.symbolName,
-                status: .needsSetup(
-                    hint: "检测到本机已安装 Claude Code，点击下方按钮一键开启零消耗实时额度采集。",
-                    action: .installClaudeHook
-                ),
-                windows: [],
-                sourceLabel: "需开启采集钩子",
-                updatedAt: now,
-                isInstalled: true
-            )
+        if let payload = context.store.readStandardCache(for: descriptor.id), payload.windows.isEmpty {
+            return status("暂无字段", .needsSetup(hint: "已收到状态栏数据，暂未提供额度字段。请核对订阅登录方式及 Claude Code 版本。", action: nil))
         }
+        return status("等待同步", .needsSetup(hint: "已开启采集。下次 Claude Code 收到响应后自动同步，手动刷新只会重读本地记录。", action: nil))
     }
 }

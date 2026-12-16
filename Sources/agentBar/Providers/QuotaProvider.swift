@@ -12,6 +12,9 @@ struct ProviderDescriptor: Identifiable, Equatable {
 struct ProviderContext {
     let config: AppConfig
     let store: ConfigStore
+    var previous: AgentQuotaSnapshot? = nil
+    var bypassCache = false
+    var interim: (@MainActor (AgentQuotaSnapshot) -> Void)? = nil
 }
 
 protocol QuotaProvider {
@@ -48,7 +51,7 @@ enum ProviderRegistry {
         ProviderDescriptor(
             id: "cursor",
             name: "Cursor",
-            subtitle: "月度用量额度",
+            subtitle: "团队消费 / 参考预算",
             accentHex: "#38BDF8",
             symbolName: "cursorarrow.rays",
             isCustom: false
@@ -100,5 +103,25 @@ enum ProviderRegistry {
         }
 
         return result
+    }
+}
+
+extension QuotaProvider {
+    func cachedSnapshot(_ context: ProviderContext, badge: String, source: String = "本地缓存") -> AgentQuotaSnapshot? {
+        guard !context.bypassCache, let payload = context.store.readStandardCache(for: descriptor.id) else { return nil }
+        let windows = payload.windows.enumerated().compactMap { $0.element.toQuotaWindow(index: $0.offset) }
+        guard !windows.isEmpty else { return nil }
+        return AgentQuotaSnapshot(id: descriptor.id, name: descriptor.name, badge: payload.subtitle ?? badge,
+                                  accentHex: descriptor.accentHex, symbolName: descriptor.symbolName, status: .active,
+                                  windows: windows, sourceLabel: source,
+                                  updatedAt: payload.updatedAt.map(Date.init(timeIntervalSince1970:)) ?? .distantPast,
+                                  isInstalled: true)
+    }
+}
+
+extension AgentQuotaSnapshot {
+    func usable(_ context: ProviderContext) -> Bool {
+        let now = Date()
+        return !stale(at: now, interval: context.config.refreshIntervalMinutes) && !hasExpiredWindow(at: now)
     }
 }

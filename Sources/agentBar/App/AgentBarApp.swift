@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UserNotifications
 
 @main
 enum AgentBarLauncher {
@@ -26,7 +27,7 @@ enum AgentBarLauncher {
         print("== agentBar 本机诊断报告 ==")
         print("外观主题：\(config.appearanceMode.title)")
         print("自动隐藏未配置平台：\(config.hideUnconfiguredProviders ? "开启" : "关闭")")
-        print("代理配置：\(config.proxyURL.isEmpty ? "跟随系统默认代理" : config.proxyURL)")
+        print("代理配置：\(config.proxyURL.isEmpty ? "跟随系统默认代理" : "已配置")")
         print("")
 
         for provider in providers {
@@ -38,7 +39,8 @@ enum AgentBarLauncher {
                     let reset = QuotaTimeFormatter.resetDescription(for: win.resetsAt, windowLabel: win.label) ?? "无重置时间"
                     return "\(win.label)=\(val)（\(reset)）"
                 }.joined(separator: " | ")
-                print("[已同步] \(snap.name)（\(snap.badge) · \(snap.sourceLabel)）：\(items)")
+                let state = snap.stale(at: Date(), interval: config.refreshIntervalMinutes) || snap.hasExpiredWindow(at: Date()) ? "待同步" : "已同步"
+                print("[\(state)] \(snap.name)（\(snap.badge) · \(snap.sourceLabel)）：\(items)")
             case .needsSetup(let hint, _):
                 print("[待接入] \(snap.name)（\(snap.badge)）：\(hint)")
             case .unavailable(let reason):
@@ -50,9 +52,14 @@ enum AgentBarLauncher {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list]
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 仅常驻顶部菜单栏，不占用程序坞（Dock）图标
+        if Bundle.main.bundleIdentifier != nil { UNUserNotificationCenter.current().delegate = self }
         NSApp.setActivationPolicy(.accessory)
         NSApp.appearance = ConfigStore.shared.loadConfig().appearanceMode.nsAppearance
     }
@@ -70,7 +77,8 @@ struct AgentBarApp: App {
         } label: {
             // 使用原型同款极简开口仪表盘 Template 图标
             Image(nsImage: menuBarIcon)
-                .accessibilityLabel("agentBar")
+                .accessibilityLabel(store.menuHint)
+                .help(store.menuHint)
         }
         .menuBarExtraStyle(.window)
     }

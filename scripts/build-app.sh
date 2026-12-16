@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="agentBar"
 BUNDLE_ID="com.agentbar.app"
-VERSION="0.2.0"
-DIST_DIR="$ROOT_DIR/dist"
+VERSION="0.3.0"
+DIST_DIR="${AGENTBAR_DIST_DIR:-$ROOT_DIR/dist}"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-/tmp/agentbar-clang-cache}"
@@ -28,7 +28,13 @@ if [[ ! -f "$BIN_PATH" ]]; then
 fi
 
 echo "==> 组装 ${APP_NAME}.app ..."
-rm -rf "$APP_BUNDLE"
+if [[ -d "$APP_BUNDLE" ]]; then
+  if [[ -n "${AGENTBAR_DIST_DIR:-}" ]]; then
+    echo "自定义构建目录中已有应用，已保留原文件，请指定空目录。" >&2
+    exit 1
+  fi
+  rm -rf "$APP_BUNDLE"
+fi
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
 cp "$ROOT_DIR/assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
@@ -58,7 +64,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <key>CFBundleShortVersionString</key>
     <string>${VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -70,6 +76,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
 EOF
 
 echo "==> 本地 Ad-hoc 签名..."
-codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+codesign --force --deep --sign - "$APP_BUNDLE"
+codesign --verify --deep --strict "$APP_BUNDLE"
 
 echo "==> 打包完成：$APP_BUNDLE"

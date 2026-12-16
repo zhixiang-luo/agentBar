@@ -18,15 +18,23 @@
 4. **Views（macOS 原生毛玻璃纯中文界面）**
    - `AppTheme`: 定义亮/暗调色板、`NSVisualEffectView` 毛玻璃桥接（含顶部锚定窗口缩放防止展开收起留白）、`0.5pt` 发丝分隔线与极简开口仪表盘 Template 图标。
    - `MenuBarPopoverView`: `332pt` 宽极简弹窗，默认一屏展示 3 张卡片（`maxBodyHeight = 520pt`），超出自动出现滚动条，待接入平台默认折叠收纳。
-   - `SettingsView`: 仿 macOS「系统设置」三标签窗口（「平台管理」「密钥与代理」「扩展平台」），支持拖拽排序、DeepSeek 实时测试与自定义扩展平台测试。
+   - `SettingsView`: 仿 macOS「系统设置」四标签窗口（「平台管理」「使用量」「密钥与代理」「扩展平台」），支持拖拽排序、DeepSeek 实时测试与自定义扩展平台测试。
 
 ## 2. 各内置平台数据源与高级会员适配
 
 | 平台 | 数据采集方式 | 最高档会员（无 5h 限额）适配 |
 | :--- | :--- | :--- |
-| **Codex** | 优先读取 `~/.codex/auth.json` 实时拉取 `wham/usage`；离线降级扫描 `~/.codex/sessions/**/*.jsonl` 尾部 `rate_limits` | `primary_window` 为空时自动展示 `周额度` + `additional_rate_limits` / `credits`（全部额度） |
-| **Antigravity（反重力）** | 优先读取 `~/.config/agentbar/cache/antigravity.json`，否则调用官方 `agy --print /usage --output-format json` 并过滤第三方 Claude/GPT 组 | `5h` 桶缺失或 `disabled: true` 时自动展示 `周额度` + 其余有效桶（全部/月度额度） |
+| **Codex** | 优先读取 `~/.codex/auth.json` 实时拉取 `wham/usage`；离线降级扫描 `~/.codex/sessions/**/*.jsonl` 尾部 `rate_limits` | 优先显示可用的主窗口，点击徽标查看附加额度和 Credits |
+| **Antigravity（反重力）** | 优先读取 `~/.config/agentbar/cache/antigravity.json`，过期后优先调用兼容的 `agy usage --json` 或旧版 `agy --print /usage --output-format json` 并过滤第三方 Claude/GPT 组 | `5h` 桶缺失或 `disabled: true` 时自动展示 `周额度` + 其余有效桶（全部/月度额度） |
 | **Claude Code** | 官方 `statusLine` 钩子实时写入 `~/.config/agentbar/cache/claude-code.json` | 无 `five_hour` 时自动采集并展示 `seven_day`（周额度）与 `all`/`total`/`monthly`（全部额度） |
-| **DeepSeek** | 调用官方余额接口 `GET https://api.deepseek.com/user/balance`，兼容字符串/数值字段与空余额 | 展示账户可用余额 + 充值/赠送明细 |
-| **Cursor** | 调用官方 Admin Spend API 或本地缓存 | 展示本月预算使用进度 |
+| **DeepSeek** | 调用官方余额接口 `GET https://api.deepseek.com/user/balance`，区分明确的零余额与缺失字段 | 展示账户可用余额 + 充值/赠送明细 |
+| **Cursor** | 调用官方 Admin Spend API 或本地缓存 | 展示团队消费相对本机参考预算的比例 |
 | **OpenCode** | 支持自定义命令输出标准 JSON 或本地缓存 | 按输出窗口自动渲染 |
+
+
+## 3. 刷新与本机统计
+
+- `AgentBarStore` 按平台合并在途请求，先返回的结果先显示。修改凭据、切换 Codex 账号或关闭平台时，使旧请求失效。网络错误保留同账号上次可用数据，采集时间与检查时间分开显示。
+- `CacheWatcher` 监听缓存文件的原子替换，合并短时间内的改动。重置时刻到达后，对应额度窗口显示待同步。通知默认关闭，只在有明确重置时间且数据可信时判断剩余比例。
+- `TokenUsageScanner` 仅在「使用量」页面读取 Codex 会话、归档和 Claude Code 项目日志。按本地自然日汇总最近 30 天的计数。文件身份、偏移、行尾摘要和去重信息保存在内存中。关闭统计或退出应用后释放。
+- Codex 使用会话累计值的增量，Claude Code 使用消息与请求标识去重。输入中已包含缓存，输出中已包含推理，统计不换算成套餐百分比。

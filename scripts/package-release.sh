@@ -3,8 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="agentBar"
-VERSION="${1:-0.2.0}"
-DIST_DIR="$ROOT_DIR/dist"
+VERSION="${1:-0.3.0}"
+DIST_DIR="${AGENTBAR_DIST_DIR:-$ROOT_DIR/dist}"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 ZIP_PATH="$DIST_DIR/${APP_NAME}-v${VERSION}-macos.zip"
 DMG_PATH="$DIST_DIR/${APP_NAME}-v${VERSION}-macos.dmg"
@@ -15,6 +15,12 @@ cd "$ROOT_DIR"
 if [[ ! -d "$APP_BUNDLE" ]]; then
   echo "==> 未发现 ${APP_BUNDLE}，先执行构建..."
   "$ROOT_DIR/scripts/build-app.sh"
+fi
+
+BUNDLE_VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_BUNDLE/Contents/Info.plist")"
+if [[ "$BUNDLE_VERSION" != "$VERSION" ]]; then
+  echo "应用版本 $BUNDLE_VERSION 与打包版本 $VERSION 不一致，请先构建对应版本。" >&2
+  exit 1
 fi
 
 echo "==> 打包绿色压缩包：${ZIP_PATH}"

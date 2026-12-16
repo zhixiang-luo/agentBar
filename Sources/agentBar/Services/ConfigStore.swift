@@ -44,6 +44,7 @@ final class ConfigStore {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         if let data = try? encoder.encode(config) {
             try? data.write(to: configURL, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: configURL.path)
         }
     }
 
@@ -61,6 +62,7 @@ final class ConfigStore {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         if let data = try? encoder.encode(providers) {
             try? data.write(to: customProvidersURL, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: customProvidersURL.path)
         }
     }
 
@@ -71,6 +73,9 @@ final class ConfigStore {
     func readStandardCache(for providerID: String) -> StandardQuotaPayload? {
         let url = cacheFileURL(for: providerID)
         guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(StandardQuotaPayload.self, from: data)
+        guard let payload = try? JSONDecoder().decode(StandardQuotaPayload.self, from: data) else { return nil }
+        let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        let timestamp = StandardQuotaPayload.WindowItem.parseDate(epoch: payload.updatedAt, iso: nil) ?? modified ?? .distantPast
+        return StandardQuotaPayload(subtitle: payload.subtitle, updatedAt: timestamp.timeIntervalSince1970, windows: payload.windows)
     }
 }

@@ -4,6 +4,9 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class SettingsViewModel: ObservableObject {
+    let usage: TokenUsageViewModel
+    @Published var credentialDraft = AppConfig.default
+    @Published var detailID: String?
     @Published var selectedTab: SettingsTab
     @Published var editorViewModel: CustomEditorViewModel?
     @Published var isPresentingEditor: Bool = false
@@ -12,7 +15,8 @@ final class SettingsViewModel: ObservableObject {
     @Published var isTestingDeepSeek: Bool = false
     @Published var draggingProviderID: String?
 
-    init(selectedTab: SettingsTab = .providers) {
+    init(selectedTab: SettingsTab = .providers, scanner: TokenUsageScanner = TokenUsageScanner()) {
+        self.usage = TokenUsageViewModel(scanner: scanner)
         self.selectedTab = selectedTab
     }
 
@@ -72,6 +76,7 @@ struct SettingsView: View {
                                 )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
                 .padding(3)
@@ -90,6 +95,11 @@ struct SettingsView: View {
                     switch viewModel.selectedTab {
                     case .providers:
                         providersTab
+                    case .usage:
+                        TokenUsageView(model: viewModel.usage, theme: theme, enabled: store.config.tokenUsageEnabled) {
+                            store.config.tokenUsageEnabled = true
+                            store.saveConfig()
+                        }
                     case .credentials:
                         credentialsTab
                     case .extensions:
@@ -99,17 +109,20 @@ struct SettingsView: View {
                 .padding(20)
             }
 
+            .id(viewModel.selectedTab)
+            .onChange(of: viewModel.credentialDraft) { _, _ in viewModel.deepseekTestMessage = nil }
             if viewModel.selectedTab == .credentials {
                 HairlineDivider(color: theme.divider)
                 HStack {
-                    Text("配置仅保存在本机 ~/.config/agentbar/config.json")
+                    Text("仅保存到本机，显示哪些平台可在「平台管理」勾选")
                         .font(.system(size: 11))
                         .foregroundStyle(theme.textMuted)
                     Spacer()
-                    Button("保存并立即刷新") {
-                        store.saveConfig()
+                    Button("保存并刷新相关平台") {
+                        store.saveCredentials(viewModel.credentialDraft)
                     }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut("s", modifiers: .command)
                     .controlSize(.regular)
                 }
                 .padding(.horizontal, 20)
@@ -158,7 +171,7 @@ struct SettingsView: View {
                                 .foregroundStyle(theme.textMuted)
                         }
                         Spacer()
-                        Picker("", selection: Binding(
+                        Picker("外观模式", selection: Binding(
                             get: { store.config.appearanceMode },
                             set: {
                                 store.config.appearanceMode = $0
@@ -178,15 +191,15 @@ struct SettingsView: View {
 
                     nativeRow {
                         VStack(alignment: .leading, spacing: 1.5) {
-                            Text("自动隐藏未配置平台")
+                            Text("自动隐藏未检测到的平台")
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(theme.textPrimary)
-                            Text("未安装的平台不占用下拉面板空间")
+                            Text("未检测到的平台不展示，待接入项仍可展开")
                                 .font(.system(size: 11))
                                 .foregroundStyle(theme.textMuted)
                         }
                         Spacer()
-                        Toggle("", isOn: Binding(
+                        Toggle("自动隐藏未检测到的平台", isOn: Binding(
                             get: { store.config.hideUnconfiguredProviders },
                             set: {
                                 store.config.hideUnconfiguredProviders = $0
@@ -210,7 +223,7 @@ struct SettingsView: View {
                                 .foregroundStyle(theme.textMuted)
                         }
                         Spacer()
-                        Toggle("", isOn: Binding(
+                        Toggle("自定义平台排序", isOn: Binding(
                             get: { store.config.enableCustomOrder },
                             set: {
                                 store.config.enableCustomOrder = $0
@@ -229,7 +242,7 @@ struct SettingsView: View {
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(theme.textPrimary)
                         Spacer()
-                        Picker("", selection: Binding(
+                        Picker("自动刷新间隔", selection: Binding(
                             get: { store.config.refreshIntervalMinutes },
                             set: {
                                 store.config.refreshIntervalMinutes = $0
@@ -244,10 +257,39 @@ struct SettingsView: View {
                         .labelsHidden()
                         .frame(width: 112)
                     }
+                    HairlineDivider(color: theme.divider).padding(.leading, 14)
+                    nativeRow {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("本机用量统计").font(.system(size: 12.5, weight: .medium))
+                            Text("进入使用量页时读取最近 30 天的本机记录，关闭后清空统计缓存")
+                                .font(.system(size: 11)).foregroundStyle(theme.textMuted)
+                        }
+                        Spacer()
+                        Toggle("本机用量统计", isOn: Binding(
+                            get: { store.config.tokenUsageEnabled },
+                            set: { enabled in
+                                if !enabled { viewModel.usage.reset() }
+                                store.config.tokenUsageEnabled = enabled
+                                store.saveConfig()
+                            }
+                        )).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                    }
+                    HairlineDivider(color: theme.divider).padding(.leading, 14)
+                    nativeRow {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("低额度提醒").font(.system(size: 12.5, weight: .medium))
+                            Text(store.alertError ?? "剩余不超过 20% 时提醒，每个有明确重置时间的窗口每周期一次")
+                                .font(.system(size: 11)).foregroundStyle(store.alertError == nil ? theme.textMuted : theme.errorText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer()
+                        Toggle("低额度提醒", isOn: Binding(get: { store.config.lowQuotaAlerts }, set: store.setAlerts))
+                            .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                    }
                 }
             }
 
-            nativeGroup(title: store.config.enableCustomOrder ? "平台列表（可拖拽排序，前 3 位默认直接展示）" : "平台列表") {
+            nativeGroup(title: store.config.enableCustomOrder ? "平台列表（可拖拽排序，点击状态查看明细）" : "平台列表") {
                 let items = store.orderedAllDescriptors
                 VStack(spacing: 0) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { idx, desc in
@@ -289,11 +331,12 @@ struct SettingsView: View {
                                         Image(systemName: "chevron.up")
                                             .font(.system(size: 9.5, weight: .semibold))
                                             .foregroundStyle(idx == 0 ? theme.textMuted.opacity(0.3) : theme.textSecondary)
-                                            .frame(width: 20, height: 20)
+                                            .frame(width: 24, height: 24)
                                             .background(theme.cardElevated)
                                             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel("上移\(desc.name)")
                                     .disabled(idx == 0)
 
                                     Button {
@@ -302,17 +345,18 @@ struct SettingsView: View {
                                         Image(systemName: "chevron.down")
                                             .font(.system(size: 9.5, weight: .semibold))
                                             .foregroundStyle(idx == items.count - 1 ? theme.textMuted.opacity(0.3) : theme.textSecondary)
-                                            .frame(width: 20, height: 20)
+                                            .frame(width: 24, height: 24)
                                             .background(theme.cardElevated)
                                             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel("下移\(desc.name)")
                                     .disabled(idx == items.count - 1)
                                 }
                                 .padding(.trailing, 4)
                             }
 
-                            Toggle("", isOn: Binding(
+                            Toggle("显示\(desc.name)", isOn: Binding(
                                 get: {
                                     if desc.isCustom {
                                         return store.customProviders.first(where: { $0.id == desc.id })?.enabled ?? true
@@ -367,8 +411,8 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(store.claudeHookInstalled ? "已开启官方 statusLine 同步" : "尚未开启实时采集钩子")
                             .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(store.claudeHookInstalled ? theme.healthColor(for: .good) : theme.textPrimary)
-                        Text("零 Token 消耗读取 5 小时与周额度，不会触发 429 限流")
+                            .foregroundStyle(store.claudeHookInstalled ? theme.healthText(for: .good) : theme.textPrimary)
+                        Text(claudeHint)
                             .font(.system(size: 11))
                             .foregroundStyle(theme.textMuted)
                     }
@@ -384,25 +428,50 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
+                        .disabled(store.snapshot(for: "claude-code")?.badge == "需更新")
                     }
                 }
             }
+            if let message = store.statusBannerMessage {
+                Text(message).font(.caption).foregroundStyle(store.bannerFailed ? theme.errorText : theme.textSecondary)
+            }
         }
+    }
+
+    private var claudeHint: String {
+        if let hint = store.snapshot(for: "claude-code")?.explanation { return hint }
+        return "从 statusLine 读取订阅额度，不主动发送对话。需要 2.1.80 或更新版本。"
     }
 
     @ViewBuilder
     private func statusPill(for id: String) -> some View {
         if let snap = store.snapshot(for: id) {
-            switch snap.status {
-            case .active:
-                pillTag("已同步", color: theme.healthColor(for: .good))
-            case .needsSetup:
-                pillTag("待接入", color: theme.healthColor(for: .warning))
-            case .error:
-                pillTag("异常", color: theme.healthColor(for: .critical))
-            case .unavailable:
-                pillTag("未检测到", color: theme.textMuted)
+            Button {
+                viewModel.detailID = id
+            } label: {
+                switch snap.status {
+                case .active:
+                    let stale = snap.stale(at: Date(), interval: store.config.refreshIntervalMinutes) || snap.hasExpiredWindow(at: Date())
+                    pillTag(stale ? "待同步" : "已同步", color: theme.healthText(for: stale ? .warning : .good))
+                case .needsSetup:
+                    pillTag(snap.badge == "需更新" ? "需更新" : "待接入", color: theme.healthText(for: .warning))
+                case .error:
+                    pillTag("异常", color: theme.healthText(for: .critical))
+                case .unavailable:
+                    pillTag("未检测到", color: theme.textMuted)
+                }
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("显示来源与检查时间")
+            .help("查看数据来源、额度明细和同步状态")
+            .popover(isPresented: Binding(get: { viewModel.detailID == id }, set: { if !$0 { viewModel.detailID = nil } })) {
+                QuotaDetails(snapshot: snap, checkedAt: store.checkedAt[id], showUsed: store.config.showUsedInsteadOfRemaining,
+                             busy: store.refreshingIDs.contains(id)) {
+                    Task { await store.refreshOne(id) }
+                }
+            }
+        } else if store.refreshingIDs.contains(id) {
+            pillTag("检查中", color: theme.textMuted)
         }
     }
 
@@ -416,7 +485,7 @@ struct SettingsView: View {
             .clipShape(Capsule())
     }
 
-    // MARK: - 标签二：密钥与代理
+    // MARK: - 密钥与代理
 
     private var credentialsTab: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -424,21 +493,22 @@ struct SettingsView: View {
                 VStack(spacing: 0) {
                     nativeFieldRow(label: "API Key", hint: "前往 platform.deepseek.com 创建") {
                         HStack(spacing: 6) {
-                            SecureField("sk-...", text: $store.config.deepseekAPIKey)
+                            SecureField("sk-...", text: $viewModel.credentialDraft.deepseekAPIKey)
                                 .textFieldStyle(.roundedBorder)
                                 .frame(width: 196)
                             Button(viewModel.isTestingDeepSeek ? "测试中" : "测试") {
                                 viewModel.isTestingDeepSeek = true
                                 viewModel.deepseekTestMessage = nil
+                                let draft = viewModel.credentialDraft
                                 Task {
-                                    let snap = await store.testDeepSeek()
+                                    let snap = await store.testDeepSeek(draft)
                                     viewModel.isTestingDeepSeek = false
+                                    guard draft == viewModel.credentialDraft else { return }
                                     switch snap.status {
                                     case .active:
                                         let val = snap.windows.map { $0.formattedPrimaryValue(showUsed: false) }.joined(separator: " / ")
                                         viewModel.deepseekTestIsSuccess = true
                                         viewModel.deepseekTestMessage = "连接成功，当前余额：\(val)"
-                                        await store.refreshAll()
                                     case .error(let msg):
                                         viewModel.deepseekTestIsSuccess = false
                                         viewModel.deepseekTestMessage = msg
@@ -452,7 +522,7 @@ struct SettingsView: View {
                                 }
                             }
                             .controlSize(.small)
-                            .disabled(viewModel.isTestingDeepSeek)
+                            .disabled(viewModel.isTestingDeepSeek || viewModel.credentialDraft.deepseekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
                     }
 
@@ -461,10 +531,10 @@ struct SettingsView: View {
                         HStack(spacing: 6) {
                             Image(systemName: viewModel.deepseekTestIsSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                                 .font(.system(size: 11))
-                                .foregroundStyle(viewModel.deepseekTestIsSuccess ? theme.healthColor(for: .good) : theme.healthColor(for: .critical))
+                                .foregroundStyle(viewModel.deepseekTestIsSuccess ? theme.healthText(for: .good) : theme.healthText(for: .critical))
                             Text(msg)
                                 .font(.system(size: 11))
-                                .foregroundStyle(viewModel.deepseekTestIsSuccess ? theme.healthColor(for: .good) : theme.errorText)
+                                .foregroundStyle(viewModel.deepseekTestIsSuccess ? theme.healthText(for: .good) : theme.errorText)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                         }
@@ -474,7 +544,7 @@ struct SettingsView: View {
 
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
                     nativeFieldRow(label: "进度条参考满额", hint: "用于绿/黄/红比例折算") {
-                        TextField("50", value: $store.config.deepseekReferenceCap, format: .number)
+                        TextField("50", value: $viewModel.credentialDraft.deepseekReferenceCap, format: .number)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 90)
                     }
@@ -484,19 +554,19 @@ struct SettingsView: View {
             nativeGroup(title: "Cursor 与 OpenCode") {
                 VStack(spacing: 0) {
                     nativeFieldRow(label: "Cursor API Key", hint: "团队/企业版 Admin Key") {
-                        SecureField("key_...", text: $store.config.cursorAPIKey)
+                        SecureField("key_...", text: $viewModel.credentialDraft.cursorAPIKey)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 240)
                     }
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
                     nativeFieldRow(label: "Cursor 月度预算", hint: "单位：美元（USD）") {
-                        TextField("20", value: $store.config.cursorMonthlyBudgetUSD, format: .number)
+                        TextField("20", value: $viewModel.credentialDraft.cursorMonthlyBudgetUSD, format: .number)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 90)
                     }
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
                     nativeFieldRow(label: "OpenCode 命令", hint: "输出标准额度 JSON") {
-                        TextField("可选命令", text: $store.config.opencodeCommand)
+                        TextField("可选命令", text: $viewModel.credentialDraft.opencodeCommand)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 240)
                     }
@@ -505,7 +575,7 @@ struct SettingsView: View {
 
             nativeGroup(title: "网络代理") {
                 nativeFieldRow(label: "代理地址", hint: "留空自动跟随 macOS 系统代理") {
-                    TextField("http://127.0.0.1:7897", text: $store.config.proxyURL)
+                    TextField("http://127.0.0.1:7897", text: $viewModel.credentialDraft.proxyURL)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 240)
                 }
@@ -513,7 +583,7 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - 标签三：扩展平台与快速导入模板
+    // MARK: - 扩展平台与快速导入模板
 
     private var extensionsTab: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -820,7 +890,7 @@ struct CustomProviderEditorSheet: View {
                     if let testStatus = editorVM.testStatus {
                         Text(testStatus)
                             .font(.system(size: 11.5))
-                            .foregroundStyle(testStatus.hasPrefix("测试成功") ? theme.healthColor(for: .good) : theme.errorText)
+                            .foregroundStyle(testStatus.hasPrefix("测试成功") ? theme.healthText(for: .good) : theme.errorText)
                             .padding(9)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(theme.card)

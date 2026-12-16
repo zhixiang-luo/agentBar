@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 struct CodexProvider: QuotaProvider {
     let descriptor = ProviderRegistry.builtInDescriptors[1]
@@ -11,79 +12,57 @@ struct CodexProvider: QuotaProvider {
         let sessionsDir = codexDir.appendingPathComponent("sessions")
         let installed = fm.fileExists(atPath: codexDir.path) || ShellRunner.findExecutable(named: "codex") != nil
 
-        // 1. 优先读取 ~/.codex/auth.json 实时请求 Codex 额度接口（与最新真实额度完全同步）
-        var liveErrorNote: String?
-        if let auth = Self.loadLocalAuth(from: authURL) {
+        let auth = Self.loadLocalAuth(from: authURL)
+        let accountKey = auth?.key
+        // Cold starts can paint the local result while the authenticated query is running.
+        // Never replace a known account's reading with an unverified local one.
+        let canUseLocal = context.previous?.status != .active || context.previous?.unverified == true
+        let local = Task { () -> AgentQuotaSnapshot? in
+            guard canUseLocal || auth == nil else { return nil }
+            var fallback = cachedSnapshot(context, badge: "订阅额度")
+            if let parsed = Self.scanLatestRateLimits(in: sessionsDir, now: now, accountID: auth?.accountID),
+               fallback == nil || (parsed.timestamp ?? .distantPast) > (fallback?.updatedAt ?? .distantPast) {
+                fallback = AgentQuotaSnapshot(id: descriptor.id, name: descriptor.name,
+                    badge: parsed.planType ?? "订阅额度", accentHex: descriptor.accentHex,
+                    symbolName: descriptor.symbolName, status: .active, windows: parsed.windows,
+                    sourceLabel: "本机会话日志", updatedAt: parsed.timestamp ?? .distantPast, isInstalled: true)
+            }
+            guard var fallback, !Task.isCancelled else { return nil }
+            fallback.unverified = true
+            fallback.accountKey = accountKey
+            if auth != nil { await context.interim?(fallback) }
+            return fallback
+        }
+        defer { local.cancel() }
+
+        if let auth {
             do {
                 let parsed = try await fetchLiveWhamUsage(auth: auth, proxyURL: context.config.proxyURL)
-                return AgentQuotaSnapshot(
-                    id: descriptor.id,
-                    name: descriptor.name,
-                    badge: parsed.planType ?? "订阅额度",
-                    accentHex: descriptor.accentHex,
-                    symbolName: descriptor.symbolName,
-                    status: .active,
-                    windows: parsed.windows,
-                    sourceLabel: "官方登录态实时同步",
-                    updatedAt: now,
-                    isInstalled: true
-                )
+                guard Self.loadLocalAuth(from: authURL)?.key == accountKey else {
+                    return changedAccount()
+                }
+                return AgentQuotaSnapshot(id: descriptor.id, name: descriptor.name, badge: parsed.planType ?? "订阅额度",
+                    accentHex: descriptor.accentHex, symbolName: descriptor.symbolName, status: .active,
+                    windows: parsed.windows, sourceLabel: "Codex 账号额度", updatedAt: Date(),
+                    isInstalled: true, accountKey: accountKey)
             } catch {
-                liveErrorNote = error.localizedDescription
+                let delay = (error as? RetryDelay)?.until
+                let message = (error as NSError).domain == "CodexProvider" || delay != nil ?
+                    error.localizedDescription : "无法连接 Codex，请检查网络与代理。"
+                let fallback = await local.value
+                guard Self.loadLocalAuth(from: authURL)?.key == accountKey else { return changedAccount() }
+                if var fallback {
+                    fallback.issue = message
+                    fallback.retryAfter = delay
+                    return fallback
+                }
+                return AgentQuotaSnapshot(id: descriptor.id, name: descriptor.name, badge: "同步失败",
+                    accentHex: descriptor.accentHex, symbolName: descriptor.symbolName, status: .error(message: message),
+                    windows: [], sourceLabel: "Codex 账号额度", updatedAt: now, isInstalled: true,
+                    retryAfter: delay, accountKey: accountKey)
             }
         }
-
-        // 2. 离线/网络异常时，极速降级读取 ~/.codex/sessions/**/*.jsonl 最新 rate_limits 事件
-        if let parsed = Self.scanLatestRateLimits(in: sessionsDir, now: now) {
-            let source = liveErrorNote == nil ? "本机会话日志读取" : "离线日志降级（\(liveErrorNote!)）"
-            return AgentQuotaSnapshot(
-                id: descriptor.id,
-                name: descriptor.name,
-                badge: parsed.planType ?? "订阅额度",
-                accentHex: descriptor.accentHex,
-                symbolName: descriptor.symbolName,
-                status: .active,
-                windows: parsed.windows,
-                sourceLabel: source,
-                updatedAt: parsed.timestamp ?? now,
-                isInstalled: true
-            )
-        }
-
-        // 3. 兼容读取标准本地缓存
-        if let payload = context.store.readStandardCache(for: descriptor.id) {
-            let windows = payload.windows.enumerated().compactMap { $0.element.toQuotaWindow(index: $0.offset) }
-            if !windows.isEmpty {
-                let updatedAt = payload.updatedAt.map { Date(timeIntervalSince1970: $0) } ?? now
-                return AgentQuotaSnapshot(
-                    id: descriptor.id,
-                    name: descriptor.name,
-                    badge: payload.subtitle ?? "订阅额度",
-                    accentHex: descriptor.accentHex,
-                    symbolName: descriptor.symbolName,
-                    status: .active,
-                    windows: windows,
-                    sourceLabel: "本地缓存读取",
-                    updatedAt: updatedAt,
-                    isInstalled: true
-                )
-            }
-        }
-
-        if let liveErrorNote {
-            return AgentQuotaSnapshot(
-                id: descriptor.id,
-                name: descriptor.name,
-                badge: "同步失败",
-                accentHex: descriptor.accentHex,
-                symbolName: descriptor.symbolName,
-                status: .error(message: "Codex 实时同步失败：\(liveErrorNote)。若开启了代理，请在「设置 → 密钥与代理」检查代理地址。"),
-                windows: [],
-                sourceLabel: "实时同步",
-                updatedAt: now,
-                isInstalled: true
-            )
-        }
+        if let fallback = await local.value { return fallback }
 
         if !installed {
             return AgentQuotaSnapshot(
@@ -119,9 +98,19 @@ struct CodexProvider: QuotaProvider {
 
     // MARK: - 实时接口读取（~/.codex/auth.json -> chatgpt.com/backend-api/wham/usage）
 
+    private func changedAccount() -> AgentQuotaSnapshot {
+        AgentQuotaSnapshot(id: descriptor.id, name: descriptor.name, badge: "账号变更",
+            accentHex: descriptor.accentHex, symbolName: descriptor.symbolName,
+            status: .needsSetup(hint: "登录账号已变化，请重新刷新额度。", action: nil),
+            windows: [], sourceLabel: "Codex 登录状态", updatedAt: Date(), isInstalled: true)
+    }
+
     struct LocalCodexAuth {
         let accessToken: String
         let accountID: String?
+        var key: String {
+            SHA256.hash(data: Data((accountID ?? accessToken).utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+        }
     }
 
     static func loadLocalAuth(from url: URL) -> LocalCodexAuth? {
@@ -151,6 +140,7 @@ struct CodexProvider: QuotaProvider {
 
         let session = HTTPClient.makeSession(proxyURL: proxyURL, timeout: 10.0)
         let (data, response) = try await session.data(for: request)
+        try RetryDelay.check(response)
         guard let http = response as? HTTPURLResponse else {
             throw NSError(domain: "CodexProvider", code: -1, userInfo: [NSLocalizedDescriptionKey: "无效的响应"])
         }
@@ -186,10 +176,13 @@ struct CodexProvider: QuotaProvider {
         // 若高级会员没有 5 小时限额，补充解析总/附加额度窗口或 Credits 余额
         if let additional = obj["additional_rate_limits"] as? [[String: Any]] {
             for (idx, item) in additional.enumerated() {
-                if let sub = (item["rate_limit"] as? [String: Any]) ?? item as [String: Any]?,
-                   let w = (sub["primary_window"] as? [String: Any]) ?? (sub["secondary_window"] as? [String: Any]) ?? sub as [String: Any]?,
-                   let win = parseWindow(dict: w, defaultLabel: "全部额度", id: "codex-extra-\(idx)") {
-                    windows.append(win)
+                let sub = item["rate_limit"] as? [String: Any] ?? item
+                let category = (item["limit_name"] as? String) ?? (item["limit_id"] as? String) ?? "附加额度 \(idx + 1)"
+                for key in ["primary_window", "secondary_window", "direct"] {
+                    guard let data = key == "direct" ? sub : sub[key] as? [String: Any],
+                          let win = parseWindow(dict: data, defaultLabel: key == "secondary_window" ? "周额度" : "额度",
+                                                id: "codex-extra-\(idx)-\(key)") else { continue }
+                    windows.append(QuotaWindow(id: win.id, label: category + " · " + win.label, kind: win.kind, resetsAt: win.resetsAt))
                 }
             }
         }
@@ -230,7 +223,7 @@ struct CodexProvider: QuotaProvider {
         let timestamp: Date?
     }
 
-    static func scanLatestRateLimits(in sessionsDir: URL, now: Date = Date()) -> ParsedCodexLimits? {
+    static func scanLatestRateLimits(in sessionsDir: URL, now: Date = Date(), accountID: String? = nil) -> ParsedCodexLimits? {
         let fm = FileManager.default
         guard fm.fileExists(atPath: sessionsDir.path) else { return nil }
 
@@ -244,6 +237,7 @@ struct CodexProvider: QuotaProvider {
 
         var jsonlFiles: [(url: URL, modified: Date)] = []
         for case let fileURL as URL in enumerator {
+            if Task.isCancelled { return nil }
             guard fileURL.pathExtension == "jsonl" else { continue }
             let values = try? fileURL.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey])
             guard values?.isRegularFile == true else { continue }
@@ -252,13 +246,20 @@ struct CodexProvider: QuotaProvider {
 
         jsonlFiles.sort { $0.modified > $1.modified }
 
+        var best: ParsedCodexLimits?
         for entry in jsonlFiles.prefix(20) {
-            if let content = readTailUTF8(from: entry.url, maxBytes: 512 * 1024),
-               let parsed = parseRateLimits(fromJSONL: content, fallbackDate: entry.modified, now: now) {
-                return parsed
+            if Task.isCancelled { break }
+            for size in [32, 128, 512] {
+                let limit = size * 1024
+                guard let content = readTailUTF8(from: entry.url, maxBytes: limit) else { break }
+                if let parsed = parseRateLimits(fromJSONL: content, fallbackDate: entry.modified, now: now, accountID: accountID) {
+                    if best == nil || (parsed.timestamp ?? .distantPast) > (best?.timestamp ?? .distantPast) { best = parsed }
+                    break
+                }
+                if content.utf8.count < limit { break }
             }
         }
-        return nil
+        return best
     }
 
     private static func readTailUTF8(from url: URL, maxBytes: Int) -> String? {
@@ -271,26 +272,26 @@ struct CodexProvider: QuotaProvider {
         return String(decoding: data, as: UTF8.self)
     }
 
-    static func parseRateLimits(fromJSONL content: String, fallbackDate: Date? = nil, now: Date = Date()) -> ParsedCodexLimits? {
-        let lines = content.split(whereSeparator: \.isNewline).reversed()
-        for lineSub in lines {
-            let line = String(lineSub)
-            guard line.contains("rate_limits") else { continue }
-            guard let data = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                continue
-            }
-
+    static func parseRateLimits(fromJSONL content: String, fallbackDate: Date? = nil, now: Date = Date(), accountID: String? = nil) -> ParsedCodexLimits? {
+        let lines = content.utf8.split(separator: 10).reversed()
+        var best: ParsedCodexLimits?
+        for bytes in lines {
+            let data = Data(bytes)
+            guard data.range(of: Data("\"rate_limits\"".utf8)) != nil,
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
             let payload = (obj["payload"] as? [String: Any]) ?? obj
             guard let rateLimits = payload["rate_limits"] as? [String: Any] else { continue }
+            if let kind = rateLimits["limit_id"] as? String, kind.lowercased() != "codex" { continue }
+            if let entry = (rateLimits["account_id"] ?? payload["account_id"] ?? obj["account_id"]) as? String,
+               let accountID, entry != accountID { continue }
 
             var windows: [QuotaWindow] = []
             if let primary = (rateLimits["primary"] as? [String: Any]) ?? (rateLimits["primary_window"] as? [String: Any]),
-               let win = parseWindow(dict: primary, defaultLabel: "5 小时额度", id: "codex-primary", now: now) {
+               let win = parseWindow(dict: primary, defaultLabel: "5 小时额度", id: "codex-primary") {
                 windows.append(win)
             }
             if let secondary = (rateLimits["secondary"] as? [String: Any]) ?? (rateLimits["secondary_window"] as? [String: Any]),
-               let win = parseWindow(dict: secondary, defaultLabel: "周额度", id: "codex-secondary", now: now) {
+               let win = parseWindow(dict: secondary, defaultLabel: "周额度", id: "codex-secondary") {
                 windows.append(win)
             }
 
@@ -299,19 +300,20 @@ struct CodexProvider: QuotaProvider {
                 let planLabel = mapPlanType(rawPlan)
                 let tsString = obj["timestamp"] as? String
                 let ts = StandardQuotaPayload.WindowItem.parseDate(epoch: nil, iso: tsString) ?? fallbackDate
-                return ParsedCodexLimits(windows: windows, planType: planLabel, timestamp: ts)
+                if best == nil || (ts ?? .distantPast) > (best?.timestamp ?? .distantPast) {
+                    best = ParsedCodexLimits(windows: windows, planType: planLabel, timestamp: ts)
+                }
             }
         }
-        return nil
+        return best
     }
 
     private static func parseWindow(
         dict: [String: Any],
         defaultLabel: String,
-        id: String,
-        now: Date? = nil
+        id: String
     ) -> QuotaWindow? {
-        guard var used = extractNumber(dict["used_percent"]) ?? extractNumber(dict["used_percentage"]) else {
+        guard let used = extractNumber(dict["used_percent"]) ?? extractNumber(dict["used_percentage"]), (0...100).contains(used) else {
             return nil
         }
 
@@ -321,22 +323,12 @@ struct CodexProvider: QuotaProvider {
 
         let resetEpoch = extractNumber(dict["resets_at"]) ?? extractNumber(dict["reset_at"])
         let resetISO = (dict["resets_at"] as? String) ?? (dict["reset_at"] as? String)
-        var resetDate = StandardQuotaPayload.WindowItem.parseDate(epoch: resetEpoch, iso: resetISO)
-        var detail: String? = nil
-
-        // 如果是离线日志且该窗口的重置时间已过，说明该周期已经刷新清零
-        if let now, let rDate = resetDate, rDate < now {
-            used = 0
-            resetDate = nil
-            detail = "上周期已重置（等待新会话刷新）"
-        }
-
+        let resetDate = StandardQuotaPayload.WindowItem.parseDate(epoch: resetEpoch, iso: resetISO)
         return QuotaWindow(
             id: id,
             label: label,
             kind: .percentage(usedPercent: used),
-            resetsAt: resetDate,
-            detail: detail
+            resetsAt: resetDate
         )
     }
 
@@ -370,8 +362,8 @@ struct CodexProvider: QuotaProvider {
     }
 
     private static func extractNumber(_ value: Any?) -> Double? {
-        if let num = value as? NSNumber { return num.doubleValue }
-        if let str = value as? String { return Double(str) }
+        if let num = value as? NSNumber, num.doubleValue.isFinite { return num.doubleValue }
+        if let str = value as? String, let number = Double(str), number.isFinite { return number }
         return nil
     }
 }

@@ -8,6 +8,8 @@ struct AppConfig: Codable, Equatable {
     var refreshIntervalMinutes: Int
     var showUsedInsteadOfRemaining: Bool
     var appearanceMode: AppAppearanceMode
+    var tokenUsageEnabled = true
+    var lowQuotaAlerts = false
     var proxyURL: String
 
     // 内置平台可选密钥与参数
@@ -28,12 +30,12 @@ struct AppConfig: Codable, Equatable {
 
     static var `default`: AppConfig {
         AppConfig(
-            enabledBuiltInIDs: defaultBuiltInIDs,
+            enabledBuiltInIDs: ["codex", "antigravity", "claude-code"],
             providerOrder: defaultBuiltInIDs,
             enableCustomOrder: true,
             hideUnconfiguredProviders: true,
             refreshIntervalMinutes: 3,
-            showUsedInsteadOfRemaining: false,
+            showUsedInsteadOfRemaining: true,
             appearanceMode: .light,
             proxyURL: "",
             deepseekAPIKey: "",
@@ -84,6 +86,8 @@ struct AppConfig: Codable, Equatable {
         self.refreshIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .refreshIntervalMinutes) ?? d.refreshIntervalMinutes
         self.showUsedInsteadOfRemaining = try c.decodeIfPresent(Bool.self, forKey: .showUsedInsteadOfRemaining) ?? d.showUsedInsteadOfRemaining
         self.appearanceMode = try c.decodeIfPresent(AppAppearanceMode.self, forKey: .appearanceMode) ?? d.appearanceMode
+        self.tokenUsageEnabled = try c.decodeIfPresent(Bool.self, forKey: .tokenUsageEnabled) ?? true
+        self.lowQuotaAlerts = try c.decodeIfPresent(Bool.self, forKey: .lowQuotaAlerts) ?? false
         self.proxyURL = try c.decodeIfPresent(String.self, forKey: .proxyURL) ?? d.proxyURL
         self.deepseekAPIKey = try c.decodeIfPresent(String.self, forKey: .deepseekAPIKey) ?? d.deepseekAPIKey
         self.deepseekReferenceCap = try c.decodeIfPresent(Double.self, forKey: .deepseekReferenceCap) ?? d.deepseekReferenceCap
@@ -237,7 +241,7 @@ struct StandardQuotaPayload: Codable {
                     detail: detail
                 )
             }
-            if let usedPercent {
+            if let usedPercent, (0...100).contains(usedPercent) {
                 return QuotaWindow(
                     id: "\(label)-\(index)",
                     label: label,
@@ -246,7 +250,7 @@ struct StandardQuotaPayload: Codable {
                     detail: detail
                 )
             }
-            if let remainingPercent {
+            if let remainingPercent, (0...100).contains(remainingPercent) {
                 return QuotaWindow(
                     id: "\(label)-\(index)",
                     label: label,
@@ -259,8 +263,9 @@ struct StandardQuotaPayload: Codable {
         }
 
         static func parseDate(epoch: Double?, iso: String?) -> Date? {
-            if let epoch, epoch > 0 {
+            if let epoch, epoch.isFinite, epoch > 0 {
                 let seconds = epoch > 1_000_000_000_000 ? epoch / 1000.0 : epoch
+                guard seconds < 253402300800 else { return nil }
                 return Date(timeIntervalSince1970: seconds)
             }
             if let iso, !iso.isEmpty {

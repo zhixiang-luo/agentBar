@@ -37,8 +37,7 @@ struct CustomProvider: QuotaProvider {
 
         let result = await ShellRunner.runShell(cmd, timeout: 8.0)
         guard result.exitCode == 0 else {
-            let reason = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            return errorSnapshot(reason.isEmpty ? "命令退出码 \(result.exitCode)" : reason, now: now)
+            return errorSnapshot(result.exitCode == 124 ? "命令超时，请检查本机采集命令。" : "命令执行失败（退出码 \(result.exitCode)）", now: now)
         }
 
         let raw = result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -61,7 +60,7 @@ struct CustomProvider: QuotaProvider {
             status: .active,
             windows: windows,
             sourceLabel: "自定义命令同步",
-            updatedAt: now,
+            updatedAt: StandardQuotaPayload.WindowItem.parseDate(epoch: payload.updatedAt, iso: nil) ?? Date(),
             isInstalled: true
         )
     }
@@ -86,6 +85,7 @@ struct CustomProvider: QuotaProvider {
         do {
             let session = HTTPClient.makeSession(proxyURL: proxyURL)
             let (data, response) = try await session.data(for: request)
+            try RetryDelay.check(response)
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
                 let code = (response as? HTTPURLResponse)?.statusCode ?? -1
                 return errorSnapshot("接口返回 HTTP \(code)", now: now)
@@ -96,6 +96,9 @@ struct CustomProvider: QuotaProvider {
                 return errorSnapshot("未能在路径「\(customConfig.jsonPath)」提取到数值", now: now)
             }
 
+            guard numericValue.isFinite, customConfig.valueKind == .balance || (0...100).contains(numericValue) else {
+                return errorSnapshot("接口未返回有效的额度数值", now: now)
+            }
             let kind: QuotaWindowKind
             switch customConfig.valueKind {
             case .balance:
@@ -130,7 +133,9 @@ struct CustomProvider: QuotaProvider {
                 isInstalled: true
             )
         } catch {
-            return errorSnapshot("请求失败：\(error.localizedDescription)", now: now)
+            var result = errorSnapshot("请求失败，请检查网络、接口和代理配置。", now: now)
+            if let retry = error as? RetryDelay { result.retryAfter = retry.until }
+            return result
         }
     }
 

@@ -10,8 +10,8 @@
 - **前提**：已在本机登录过 Codex（存在 `~/.codex/auth.json` 或 `~/.codex/sessions/`）。
 - **同步机制**：
   1. 优先读取 `~/.codex/auth.json` 实时拉取最新的 5 小时额度与周额度；
-  2. 若网络离线或接口异常，自动极速读取 `~/.codex/sessions/**/*.jsonl` 尾部最新记录（大文件仅读尾段，毫秒级响应）；
-  3. 若开通的是无 5 小时限额的高级会员，自动展示 **周额度** 与 **全部额度 / Credits**。
+  2. 冷启动时并行读取 `~/.codex/sessions/**/*.jsonl` 尾部记录，按事件时间筛选同类额度。无法确认归属时标注「本机记录」。
+  3. 主面板优先显示平台返回的订阅窗口，点击套餐徽标可查看附加额度与 Credits。
 - **代理提示**：默认自动跟随 macOS 系统代理（如 Clash Verge 开启「系统代理」）；若未开系统代理，可在「设置 → 密钥与代理」填写代理地址（如 `http://127.0.0.1:7897`）。
 
 ### 2. Antigravity（反重力）
@@ -20,21 +20,22 @@
   brew install --cask antigravity-cli
   agy
   ```
-  安装后直接刷新即可自动同步。`agentBar` 会自动过滤掉第三方 Claude / GPT 分组，只干净展示反重力自身的 **5 小时额度** 和 **周额度**（无 5 小时限额的高级会员自动展示 **周额度** 与 **全部额度**）。
+  安装后直接刷新即可自动同步。检测到 1.5.22 及以上版本时优先尝试 `agy usage --json`，兼容旧版查询方式。`agentBar` 会自动过滤掉第三方 Claude / GPT 分组，只干净展示反重力自身的 **5 小时额度** 和 **周额度**（无 5 小时限额的高级会员自动展示 **周额度** 与 **全部额度**）。
 - **方式 B（本地缓存推送）**：
   外部脚本按下方标准 JSON 格式写入 `~/.config/agentbar/cache/antigravity.json` 即可自动读取。
 
 ### 3. Claude Code（一键开启，零 API 消耗）
-- 在面板或「设置 → 平台管理」点击 **「一键开启」**；
-- `agentBar` 会在 `~/.claude/settings.json` 中安全挂接官方 `statusLine` 采集脚本（保留用户原有状态栏脚本并链式透传）；
-- 下次在 Claude Code 对话后自动写入 `~/.config/agentbar/cache/claude-code.json` 实时显示 5 小时与周额度（无 5 小时限额时展示周额度与全部额度），零 Token 消耗、不触发 429。
+- 支持 [Claude Code 2.1.80](https://github.com/anthropics/claude-code/releases/tag/v2.1.80) 及以上版本的额度字段。在「平台管理」确认版本并开启采集。
+- 启用时备份完整 statusLine 配置，链式调用原命令。卸载时若检测到外部修改，会保留文件。旧版钩子只有命令备份时按原命令恢复。
+- 新的状态栏数据会写入 `~/.config/agentbar/cache/claude-code.json`。应用监听缓存替换，手动刷新只重读本地状态，不发送新对话。可用字段取决于登录方式和套餐。
 
 ### 4. DeepSeek
 - 前往 [DeepSeek 开放平台](https://platform.deepseek.com) 获取 API Key；
 - 打开「设置 → 密钥与代理」，粘贴到 **DeepSeek API Key**，直接点击输入框旁的 **「测试」** 按钮即可当场查看余额或中文报错原因；
-- 确认无误后点击底部固定按钮 **「保存并立即刷新」**，卡片即会出现在主面板。
+- 测试只使用当前输入。确认后点击 **「保存并刷新相关平台」**，再到「平台管理」确认 DeepSeek 已勾选。
 
 ### 5. Cursor / OpenCode
+- 新配置需要在「平台管理」中勾选。Cursor 显示团队支出相对本机参考预算的比例。
 - **Cursor**：团队/企业版可在「设置 → 密钥与代理」填入 Cursor Admin API Key 及月度预算；
 - **OpenCode**：可在「设置 → 密钥与代理」填入输出标准 JSON 的本机命令，或直接写入 `~/.config/agentbar/cache/opencode.json`。
 

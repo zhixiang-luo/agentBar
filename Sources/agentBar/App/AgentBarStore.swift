@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import SwiftUI
 
@@ -7,8 +8,25 @@ final class AgentBarStore: ObservableObject {
     @Published var config: AppConfig
     @Published var customProviders: [CustomProviderConfig]
     @Published var snapshots: [AgentQuotaSnapshot] = []
-    @Published var isRefreshing: Bool = false
-    @Published var lastRefreshDate: Date?
+    @Published private(set) var refreshingIDs = Set<String>()
+    @Published private(set) var checkedAt: [String: Date] = [:]
+    @Published private(set) var alertError: String?
+    @Published var bannerFailed = false
+    var isRefreshing: Bool { !refreshingIDs.isEmpty }
+    var lastRefreshDate: Date? {
+        snapshots.filter { $0.status == .active }.map(\.updatedAt).min()
+    }
+    private var requestIDs: [String: UUID] = [:]
+    private var tasks: [String: Task<Void, Never>] = [:]
+    private var backoff: [String: Date] = [:]
+    private var failures: [String: Int] = [:]
+    private var resetTimer: Timer?
+    private var cacheWatcher: CacheWatcher?
+    private var authWatcher: CacheWatcher?
+    private var wake: AnyCancellable?
+    private var saved: AppConfig
+    private var savedCustom: [CustomProviderConfig]
+    private let autoStart: Bool
     @Published var claudeHookInstalled: Bool
     @Published var statusBannerMessage: String?
     @Published var isPreviewingDemo: Bool = false
@@ -20,15 +38,24 @@ final class AgentBarStore: ObservableObject {
 
     init(store: ConfigStore = .shared, autoStart: Bool = true) {
         self.store = store
-        self.config = store.loadConfig()
-        self.customProviders = store.loadCustomProviders()
+        self.autoStart = autoStart
+        let initial = store.loadConfig()
+        let providers = store.loadCustomProviders()
+        self.saved = initial
+        self.savedCustom = providers
+        self.config = initial
+        self.customProviders = providers
         self.claudeHookInstalled = ClaudeHookInstaller.isInstalled
         NSApp?.appearance = self.config.appearanceMode.nsAppearance
         if autoStart {
             scheduleAutoRefresh()
-            Task {
-                await refreshAll()
+            wake = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+                .sink { [weak self] _ in Task { @MainActor in self?.refreshIfStale() } }
+            cacheWatcher = CacheWatcher(directory: store.cacheDirectory) { [weak self] ids in
+                Task { @MainActor in self?.refreshCache(ids) }
             }
+            watchCodexAccount()
+            start(enabled)
         }
     }
 
@@ -143,22 +170,61 @@ final class AgentBarStore: ObservableObject {
         }
     }
 
+    func saveCredentials(_ draft: AppConfig) {
+        config.deepseekAPIKey = draft.deepseekAPIKey
+        config.deepseekReferenceCap = draft.deepseekReferenceCap
+        config.cursorAPIKey = draft.cursorAPIKey
+        config.cursorMonthlyBudgetUSD = draft.cursorMonthlyBudgetUSD
+        config.opencodeCommand = draft.opencodeCommand
+        config.proxyURL = draft.proxyURL
+        saveConfig()
+    }
+
     func saveConfig() {
         ensureOrderContainsAllProviders()
         store.saveConfig(config)
         NSApp?.appearance = config.appearanceMode.nsAppearance
         SettingsWindowController.shared.applyAppearance(config.appearanceMode)
-        applyOrderingToSnapshots()
-        scheduleAutoRefresh()
-        Task {
-            await refreshAll()
+        let old = saved
+        saved = config
+        var changed = Set(old.enabledBuiltInIDs).symmetricDifference(config.enabledBuiltInIDs)
+        if old.cursorAPIKey != config.cursorAPIKey || old.cursorMonthlyBudgetUSD != config.cursorMonthlyBudgetUSD { changed.insert("cursor") }
+        if old.deepseekAPIKey != config.deepseekAPIKey || old.deepseekReferenceCap != config.deepseekReferenceCap { changed.insert("deepseek") }
+        if old.opencodeCommand != config.opencodeCommand { changed.insert("opencode") }
+        if old.proxyURL != config.proxyURL {
+            changed.formUnion(["codex", "cursor", "deepseek"])
+            changed.formUnion(customProviders.filter { $0.mode == .httpJSON }.map(\.id))
         }
+        if autoStart, old.refreshIntervalMinutes != config.refreshIntervalMinutes { scheduleAutoRefresh() }
+        if changed.contains("codex") { watchCodexAccount() }
+        invalidate(changed)
+        applyOrderingToSnapshots()
     }
 
     func saveCustomProviders() {
         store.saveCustomProviders(customProviders)
+        let ids = Set((savedCustom + customProviders).map(\.id))
+        let changed = ids.filter { id in
+            savedCustom.first { $0.id == id } != customProviders.first { $0.id == id }
+        }
+        savedCustom = customProviders
+        invalidate(changed)
+    }
+
+    func setAlerts(_ on: Bool) {
+        alertError = nil
+        if !on {
+            config.lowQuotaAlerts = false
+            saveConfig()
+            return
+        }
         Task {
-            await refreshAll()
+            if await QuotaAlerts.authorize() {
+                config.lowQuotaAlerts = true
+                saveConfig()
+            } else {
+                alertError = "未取得通知权限，请在系统设置中允许 agentBar 发送通知。"
+            }
         }
     }
 
@@ -168,73 +234,218 @@ final class AgentBarStore: ObservableObject {
     }
 
     func installClaudeHook() {
+        bannerFailed = false
         switch ClaudeHookInstaller.install() {
         case .success(let message):
             claudeHookInstalled = ClaudeHookInstaller.isInstalled
             statusBannerMessage = message
         case .failure(let error):
+            bannerFailed = true
             statusBannerMessage = "安装钩子失败：\(error.localizedDescription)"
         }
-        Task {
-            await refreshAll()
-        }
+        refreshCache(["claude-code"])
     }
 
     func uninstallClaudeHook() {
+        bannerFailed = false
         switch ClaudeHookInstaller.uninstall() {
         case .success(let message):
             claudeHookInstalled = ClaudeHookInstaller.isInstalled
             statusBannerMessage = message
         case .failure(let error):
+            bannerFailed = true
             statusBannerMessage = "卸载钩子失败：\(error.localizedDescription)"
         }
-        Task {
-            await refreshAll()
+        refreshCache(["claude-code"])
+    }
+
+    private var enabled: [any QuotaProvider] {
+        ProviderRegistry.activeProviders(config: config, customConfigs: customProviders)
+    }
+
+    var allHidden: Bool { enabled.isEmpty }
+
+    func header(at now: Date) -> String {
+        if isPreviewingDemo { return "示例" }
+        if isRefreshing { return activeSnapshots.isEmpty ? "正在检查…" : "刷新中…" }
+        if allHidden { return "全部隐藏" }
+        if activeSnapshots.isEmpty { return "尚未接入" }
+        if activeSnapshots.allSatisfy({ $0.status != .active }) { return "暂时无法更新" }
+        let pending = activeSnapshots.filter {
+            $0.status != .active || $0.stale(at: now, interval: config.refreshIntervalMinutes) || $0.hasExpiredWindow(at: now)
+        }
+        if !pending.isEmpty { return pending.count == activeSnapshots.count ? "待同步" : "部分未更新" }
+        return QuotaTimeFormatter.relativeUpdateText(from: lastRefreshDate, now: now)
+    }
+
+    var menuHint: String {
+        let now = Date()
+        let choices = snapshots.filter { $0.status == .active && !$0.stale(at: now, interval: config.refreshIntervalMinutes) }
+            .flatMap { snap in snap.panelWindows.map { (snap.name, $0) } }
+            .filter { _, win in
+                if case .percentage = win.kind { return !win.expired(at: now) }
+                return false
+            }
+        guard let (name, win) = choices.min(by: { $0.1.remainingRatio < $1.1.remainingRatio }) else { return "agentBar · " + header(at: now) }
+        return "\(name) · \(win.label) · \(win.formattedPrimaryValue(showUsed: config.showUsedInsteadOfRemaining))"
+    }
+
+    private func watchCodexAccount() {
+        let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
+        guard autoStart, config.isBuiltInEnabled("codex") else { authWatcher = nil; return }
+        authWatcher = CacheWatcher(directory: directory, names: ["codex": "auth.json"]) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.config.isBuiltInEnabled("codex") else { return }
+                self.invalidate(["codex"])
+            }
+        }
+    }
+
+    private func invalidate(_ ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        for id in ids {
+            requestIDs[id] = nil
+            tasks.removeValue(forKey: id)?.cancel()
+            refreshingIDs.remove(id)
+            checkedAt[id] = nil
+            backoff[id] = nil
+            failures[id] = nil
+        }
+        snapshots.removeAll { ids.contains($0.id) }
+        scheduleReset()
+        start(enabled.filter { ids.contains($0.descriptor.id) })
+    }
+
+    private func refreshCache(_ ids: Set<String>) {
+        for provider in enabled where ids.contains(provider.descriptor.id) {
+            let id = provider.descriptor.id
+            // An atomic replacement can arrive after a reader opened the old file.
+            if let running = tasks[id] {
+                Task {
+                    await running.value
+                    if enabled.contains(where: { $0.descriptor.id == id }) { await refreshOne(id) }
+                }
+            } else { start([provider]) }
         }
     }
 
     func refreshIfStale(maxAgeSeconds: TimeInterval = 20) {
-        if snapshots.isEmpty {
-            Task { await refreshAll() }
-            return
+        let now = Date()
+        start(enabled.filter { provider in
+            let id = provider.descriptor.id
+            let command = id == "antigravity" || id == "opencode" || customProviders.contains { $0.id == id && $0.mode == .command }
+            let age = command ? max(60, maxAgeSeconds) : maxAgeSeconds
+            return now.timeIntervalSince(checkedAt[id] ?? .distantPast) >= age ||
+                snapshot(for: id)?.panelWindows.contains { win in
+                    guard let reset = win.resetsAt else { return false }
+                    return (checkedAt[id] ?? .distantPast) < reset && reset <= now
+                } == true
+        })
+    }
+
+    func refreshAll() async { await refresh(enabled) }
+
+    func refreshOne(_ id: String) async {
+        await refresh(enabled.filter { $0.descriptor.id == id })
+    }
+
+    func refresh(_ providers: [any QuotaProvider]) async {
+        let pending = start(providers, manual: true)
+        for task in pending { await task.value }
+    }
+
+    @discardableResult
+    private func start(_ providers: [any QuotaProvider], manual: Bool = false) -> [Task<Void, Never>] {
+        var pending: [Task<Void, Never>] = []
+        for provider in providers {
+            let id = provider.descriptor.id
+            if let running = tasks[id] { pending.append(running); continue }
+            if let until = snapshot(for: id)?.retryAfter, until > Date() { continue }
+            if !manual, let until = backoff[id], until > Date() { continue }
+            if id == "codex" && authWatcher == nil { watchCodexAccount() }
+            if id == "claude-code" { claudeHookInstalled = ClaudeHookInstaller.isInstalled }
+            refreshingIDs.insert(id)
+            let request = UUID()
+            requestIDs[id] = request
+            let context = ProviderContext(config: config, store: store, previous: snapshot(for: id)) { [weak self] cached in
+                guard let self, self.requestIDs[id] == request, !Task.isCancelled, self.snapshot(for: id)?.status != .active else { return }
+                self.insert(cached)
+            }
+            let task = Task { [weak self] in
+                let result = await provider.fetch(context: context)
+                // Invalidated tasks may finish after an account or configuration change.
+                guard !Task.isCancelled, let self, self.requestIDs[id] == request else { return }
+                self.requestIDs[id] = nil
+                self.publish(result)
+                self.tasks[id] = nil
+                self.refreshingIDs.remove(id)
+            }
+            tasks[id] = task
+            pending.append(task)
         }
-        if let last = lastRefreshDate, Date().timeIntervalSince(last) >= maxAgeSeconds {
-            Task { await refreshAll() }
+        return pending
+    }
+
+    private func publish(_ result: AgentQuotaSnapshot) {
+        let now = Date()
+        let id = result.id
+        checkedAt[id] = now
+        var next = result
+        let prior = snapshot(for: id)
+        if let prior, prior.status == .active, prior.accountKey == result.accountKey {
+            if case .error(let reason) = result.status {
+                next = prior
+                next.issue = reason
+                next.retryAfter = result.retryAfter
+            } else if result.status == .active, (result.updatedAt < prior.updatedAt && result.unverified == prior.unverified) || (result.unverified && !prior.unverified) {
+                next = prior
+                next.issue = result.issue ?? "没有取得更新的可信读数，保留上次记录。"
+                next.retryAfter = result.retryAfter
+            }
+        }
+        if case .error = result.status { recordFailure(id, now) }
+        else if result.issue != nil { recordFailure(id, now) }
+        else { failures[id] = nil; backoff[id] = nil }
+
+        insert(next)
+        if config.lowQuotaAlerts && autoStart { QuotaAlerts.notify(next, now: now, interval: config.refreshIntervalMinutes) }
+        scheduleReset()
+    }
+
+    private func insert(_ next: AgentQuotaSnapshot) {
+        let id = next.id
+        if let index = snapshots.firstIndex(where: { $0.id == id }) { snapshots[index] = next }
+        else {
+            let position = snapshots.firstIndex { config.orderIndex(for: $0.id) > config.orderIndex(for: id) }
+            snapshots.insert(next, at: position ?? snapshots.count)
         }
     }
 
-    func refreshAll() async {
-        guard !isRefreshing else { return }
-        isRefreshing = true
-        claudeHookInstalled = ClaudeHookInstaller.isInstalled
+    private func recordFailure(_ id: String, _ now: Date) {
+        let n = min(5, (failures[id] ?? 0) + 1)
+        failures[id] = n
+        backoff[id] = now.addingTimeInterval(Double(15 << n))
+    }
 
-        let currentConfig = config
-        let currentCustom = customProviders
-        let providers = ProviderRegistry.activeProviders(
-            config: currentConfig,
-            customConfigs: currentCustom
-        )
-        let context = ProviderContext(config: currentConfig, store: store)
-
-        let results: [AgentQuotaSnapshot] = await withTaskGroup(
-            of: (Int, AgentQuotaSnapshot).self
-        ) { group in
-            for (index, provider) in providers.enumerated() {
-                group.addTask {
-                    let snap = await provider.fetch(context: context)
-                    return (index, snap)
-                }
+    private func scheduleReset() {
+        guard autoStart else { return }
+        resetTimer?.invalidate()
+        let now = Date()
+        let windows = snapshots.flatMap { snap in snap.panelWindows.compactMap { win in
+            win.resetsAt.map { (snap.id, $0) }
+        } }.filter { $0.1 > now }
+        guard let first = windows.map({ $0.1 }).min() else { return }
+        let ids = Set(windows.filter { $0.1 == first }.map { $0.0 })
+        let timer = Timer(fire: first, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.objectWillChange.send()
+                self.scheduleReset()
+                self.start(self.enabled.filter { ids.contains($0.descriptor.id) })
             }
-            var indexed: [(Int, AgentQuotaSnapshot)] = []
-            for await item in group {
-                indexed.append(item)
-            }
-            return indexed.sorted { $0.0 < $1.0 }.map(\.1)
         }
-
-        self.snapshots = results
-        self.lastRefreshDate = Date()
-        self.isRefreshing = false
+        resetTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     func testCustomProvider(_ custom: CustomProviderConfig) async -> AgentQuotaSnapshot {
@@ -242,18 +453,18 @@ final class AgentBarStore: ObservableObject {
         return await CustomProvider(config: custom).fetch(context: context)
     }
 
-    func testDeepSeek() async -> AgentQuotaSnapshot {
-        store.saveConfig(config)
-        let context = ProviderContext(config: config, store: store)
+    func testDeepSeek(_ draft: AppConfig) async -> AgentQuotaSnapshot {
+        let context = ProviderContext(config: draft, store: store, bypassCache: true)
         return await DeepSeekProvider().fetch(context: context)
     }
 
     private func scheduleAutoRefresh() {
         refreshTimer?.invalidate()
-        let seconds = TimeInterval(max(1, config.refreshIntervalMinutes) * 60)
+        let seconds = TimeInterval(max(1, min(60, config.refreshIntervalMinutes)) * 60)
         refreshTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                await self?.refreshAll()
+                guard let self else { return }
+                self.start(self.enabled.filter { Date().timeIntervalSince(self.checkedAt[$0.descriptor.id] ?? .distantPast) >= 20 })
             }
         }
     }

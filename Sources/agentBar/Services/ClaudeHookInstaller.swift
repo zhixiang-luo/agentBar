@@ -8,94 +8,66 @@ enum ClaudeHookInstaller {
             .appendingPathComponent("settings.json")
     }
 
-    private static var hookScriptURL: URL {
-        ConfigStore.shared.scriptsDirectory.appendingPathComponent("claude-statusline-hook.sh")
-    }
-
-    private static var originalCommandBackupURL: URL {
-        ConfigStore.shared.scriptsDirectory.appendingPathComponent("claude-original-statusline.txt")
-    }
-
     static var isInstalled: Bool {
         guard let data = try? Data(contentsOf: claudeSettingsURL),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let statusLine = json["statusLine"] as? [String: Any],
-              let command = statusLine["command"] as? String else {
-            return false
-        }
-        return command.contains("claude-statusline-hook.sh")
+              let line = json["statusLine"] as? [String: Any],
+              let command = line["command"] as? String else { return false }
+        return command == ConfigStore.shared.scriptsDirectory.appendingPathComponent("claude-statusline-hook.sh").path
     }
 
-    @discardableResult
     static func install() -> Result<String, Error> {
-        do {
-            ConfigStore.shared.ensureDirectories()
-            let fm = FileManager.default
-            let claudeDir = claudeSettingsURL.deletingLastPathComponent()
-            try fm.createDirectory(at: claudeDir, withIntermediateDirectories: true)
-
-            var settings: [String: Any] = [:]
-            if let data = try? Data(contentsOf: claudeSettingsURL),
-               let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                settings = parsed
-            }
-
-            // 如果用户原本配置了自定义 statusLine，先备份以便链式透传
-            var originalCommand = ""
-            if let existingStatus = settings["statusLine"] as? [String: Any],
-               let existingCmd = existingStatus["command"] as? String,
-               !existingCmd.contains("claude-statusline-hook.sh") {
-                originalCommand = existingCmd
-                try originalCommand.write(to: originalCommandBackupURL, atomically: true, encoding: .utf8)
-            } else if let saved = try? String(contentsOf: originalCommandBackupURL, encoding: .utf8) {
-                originalCommand = saved.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-
-            let cachePath = ConfigStore.shared.cacheFileURL(for: "claude-code").path
-            let scriptContent = makeHookScript(cachePath: cachePath, chainedCommand: originalCommand)
-            try scriptContent.write(to: hookScriptURL, atomically: true, encoding: .utf8)
-            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hookScriptURL.path)
-
-            settings["statusLine"] = [
-                "type": "command",
-                "command": hookScriptURL.path
-            ]
-
-            let updatedData = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys])
-            try updatedData.write(to: claudeSettingsURL, options: .atomic)
-            return .success("已启用 Claude Code 实时额度采集钩子，下次在 Claude Code 对话后将自动同步 5 小时与周额度。")
-        } catch {
-            return .failure(error)
-        }
+        Result { try configure(install: true, url: claudeSettingsURL, store: .shared) }
     }
 
-    @discardableResult
     static func uninstall() -> Result<String, Error> {
-        do {
-            guard let data = try? Data(contentsOf: claudeSettingsURL),
-                  var settings = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                return .success("未检测到已安装的钩子配置。")
-            }
+        Result { try configure(install: false, url: claudeSettingsURL, store: .shared) }
+    }
 
-            let savedOriginal = (try? String(contentsOf: originalCommandBackupURL, encoding: .utf8))?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-
-            if !savedOriginal.isEmpty {
-                settings["statusLine"] = [
-                    "type": "command",
-                    "command": savedOriginal
-                ]
-            } else {
-                settings.removeValue(forKey: "statusLine")
-            }
-
-            let updatedData = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys])
-            try updatedData.write(to: claudeSettingsURL, options: .atomic)
-            try? FileManager.default.removeItem(at: originalCommandBackupURL)
-            return .success("已卸载 Claude Code 额度采集钩子。")
-        } catch {
-            return .failure(error)
+    static func configure(install: Bool, url: URL, store: ConfigStore) throws -> String {
+        let fm = FileManager.default
+        let hook = store.scriptsDirectory.appendingPathComponent("claude-statusline-hook.sh")
+        let backup = store.scriptsDirectory.appendingPathComponent("claude-original-statusline.json")
+        let legacy = store.scriptsDirectory.appendingPathComponent("claude-original-statusline.txt")
+        let mismatch = NSError(domain: "ClaudeHook", code: 1, userInfo: [NSLocalizedDescriptionKey: "状态栏配置已更改或无法安全读取，已保留原文件。"])
+        let previous = fm.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
+        guard var settings = try JSONSerialization.jsonObject(with: previous ?? Data("{}".utf8)) as? [String: Any] else { throw mismatch }
+        let line = settings["statusLine"] as? [String: Any]
+        let expected = ["type": "command", "command": hook.path]
+        let owner = line?["command"] as? String == hook.path
+        if owner, !(line as NSDictionary? ?? [:]).isEqual(to: expected) { throw mismatch }
+        if install {
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if owner { return "Claude Code 采集已开启。" }
+            let original = line?["command"] as? String ?? ""
+            guard !original.contains("claude-statusline-hook.sh") else { throw mismatch }
+            // Preserve the complete statusLine, including padding and any future fields.
+            let saved = try JSONSerialization.data(withJSONObject: ["statusLine": settings["statusLine"] ?? NSNull()])
+            try saved.write(to: backup, options: .atomic)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: backup.path)
+            let content = makeHookScript(cachePath: store.cacheFileURL(for: "claude-code").path, chainedCommand: original)
+            try content.write(to: hook, atomically: true, encoding: .utf8)
+            try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: hook.path)
+            settings["statusLine"] = expected
+        } else {
+            guard owner else { throw mismatch }
+            if fm.fileExists(atPath: backup.path) {
+                guard let original = try JSONSerialization.jsonObject(with: Data(contentsOf: backup)) as? [String: Any],
+                      let value = original["statusLine"] else { throw mismatch }
+                settings["statusLine"] = value is NSNull ? nil : value
+            } else if fm.fileExists(atPath: legacy.path) {
+                let command = try String(contentsOf: legacy, encoding: .utf8)
+                settings["statusLine"] = ["type": "command", "command": command]
+            } else { settings.removeValue(forKey: "statusLine") }
         }
+        let updated = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys])
+        let latest = fm.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
+        guard latest == previous else { throw mismatch }
+        try updated.write(to: url, options: .atomic)
+        if !install {
+            for item in [backup, legacy, hook] where fm.fileExists(atPath: item.path) { try? fm.removeItem(at: item) }
+        }
+        return install ? "已开启 Claude Code 额度采集，等待新的状态栏数据。" : "已卸载采集钩子并恢复原状态栏。"
     }
 
     private static func makeHookScript(cachePath: String, chainedCommand: String) -> String {
@@ -113,7 +85,7 @@ enum ClaudeHookInstaller {
         #!/bin/zsh
         INPUT=$(cat)
         /usr/bin/python3 -c '
-        import json, sys, time, os
+        import json, sys, time, os, tempfile
         raw = sys.stdin.read()
         try:
             data = json.loads(raw)
@@ -145,18 +117,21 @@ enum ClaudeHookInstaller {
                 "resetsAt": overall.get("resets_at") if isinstance(overall.get("resets_at"), (int, float)) else None,
                 "resetsAtISO": overall.get("resets_at") if isinstance(overall.get("resets_at"), str) else None
             })
-        if windows:
+        target = sys.argv[1]
+        if windows or not os.path.exists(target):
             payload = {
                 "subtitle": "订阅额度",
                 "updatedAt": time.time(),
                 "windows": windows
             }
-            target = sys.argv[1]
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            tmp = target + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(payload, f, ensure_ascii=False, indent=2)
-            os.replace(tmp, target)
+            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(target))
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(payload, f, ensure_ascii=False)
+                os.replace(tmp, target)
+            finally:
+                if os.path.exists(tmp): os.unlink(tmp)
         ' '\(escapedCache)' <<< "$INPUT" >/dev/null 2>&1
         \(chainedBlock)
         """

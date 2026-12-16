@@ -17,30 +17,19 @@ struct AntigravityProvider: QuotaProvider {
             || fm.fileExists(atPath: agyConfigDir.path)
             || fm.fileExists(atPath: agyCLIConfigDir.path)
 
-        // 1. 优先读取标准本地缓存（支持通过外部脚本/钩子推送）
-        if let payload = context.store.readStandardCache(for: descriptor.id) {
-            let windows = payload.windows.enumerated().compactMap { $0.element.toQuotaWindow(index: $0.offset) }
-            if !windows.isEmpty {
-                let updatedAt = payload.updatedAt.map { Date(timeIntervalSince1970: $0) } ?? now
-                return AgentQuotaSnapshot(
-                    id: descriptor.id,
-                    name: descriptor.name,
-                    badge: payload.subtitle ?? "模型额度",
-                    accentHex: descriptor.accentHex,
-                    symbolName: descriptor.symbolName,
-                    status: .active,
-                    windows: windows,
-                    sourceLabel: "本地缓存读取",
-                    updatedAt: updatedAt,
-                    isInstalled: true
-                )
-            }
+        let cache = cachedSnapshot(context, badge: "模型额度")
+        if let cache {
+            if agyBin == nil || cache.usable(context) { return cache }
+            await context.interim?(cache)
         }
-
-        // 2. 已安装官方 agy CLI：通过公开命令行参数查询实时额度 JSON
         if let agyBin {
             let escaped = agyBin.replacingOccurrences(of: "'", with: "'\\''")
-            let result = await ShellRunner.runShell("'\(escaped)' --print /usage --output-format json", timeout: 22.0)
+            let version = await CLIVersions.shared.version(agyBin)
+            let direct = version.map { $0.compare("1.5.22", options: .numeric) != .orderedAscending } ?? false
+            var result = await ShellRunner.runShell("'\(escaped)' " + (direct ? "usage --json" : "--print /usage --output-format json"), timeout: 22)
+            if direct, result.exitCode != 124, result.exitCode != 0 || Self.parseAgyUsageJSON(result.stdout) == nil {
+                result = await ShellRunner.runShell("'\(escaped)' --print /usage --output-format json", timeout: 22)
+            }
             if result.exitCode == 0, let windows = Self.parseAgyUsageJSON(result.stdout), !windows.isEmpty {
                 return AgentQuotaSnapshot(
                     id: descriptor.id,
@@ -51,28 +40,24 @@ struct AntigravityProvider: QuotaProvider {
                     status: .active,
                     windows: windows,
                     sourceLabel: "agy 命令行实时同步",
-                    updatedAt: now,
+                    updatedAt: Date(),
                     isInstalled: true
                 )
             }
 
-            if result.exitCode != 0 {
-                return AgentQuotaSnapshot(
-                    id: descriptor.id,
-                    name: descriptor.name,
-                    badge: "需登录 agy",
-                    accentHex: descriptor.accentHex,
-                    symbolName: descriptor.symbolName,
-                    status: .needsSetup(
-                        hint: "已安装 agy 命令行，但尚未拿到额度。请在终端运行一次 agy 完成账号登录，再点刷新。",
-                        action: .copyCommand(title: "复制登录命令", command: "agy")
-                    ),
-                    windows: [],
-                    sourceLabel: "agy 命令行",
-                    updatedAt: now,
-                    isInstalled: true
-                )
+            let message: String
+            switch result.exitCode {
+            case 0: message = "agy 未返回可识别的自身模型额度，请核对当前套餐和登录方式。"
+            case 124: message = "agy 查询超时，请检查网络，稍后重试。"
+            default: message = "agy 查询失败，请在终端运行 agy 核对登录状态。"
             }
+            if var cache {
+                cache.issue = message
+                return cache
+            }
+            return AgentQuotaSnapshot(id: descriptor.id, name: descriptor.name, badge: "暂不可用",
+                accentHex: descriptor.accentHex, symbolName: descriptor.symbolName, status: .error(message: message),
+                windows: [], sourceLabel: "agy 命令行", updatedAt: now, isInstalled: true)
         }
 
         if !installed {
@@ -129,16 +114,16 @@ struct AntigravityProvider: QuotaProvider {
         guard let dict = json as? [String: Any] else { return nil }
 
         // 真实 agy CLI 结构：command.data.groups[].buckets[]
-        if let command = dict["command"] as? [String: Any],
-           let cmdData = command["data"] as? [String: Any],
-           let groups = cmdData["groups"] as? [[String: Any]] {
+        let command = dict["command"] as? [String: Any] ?? dict
+        let cmdData = command["data"] as? [String: Any] ?? command
+        if let groups = cmdData["groups"] as? [[String: Any]] {
             // 仅保留反重力自身主模型组（排除 Claude / GPT 第三方组）
             let coreGroups = groups.filter { group in
                 let name = ((group["name"] as? String) ?? "").lowercased()
                 return !name.contains("claude") && !name.contains("gpt")
             }
 
-            let targetGroups = coreGroups.isEmpty ? groups : coreGroups
+            let targetGroups = coreGroups
             let useGroupPrefix = targetGroups.count > 1
 
             var groupedWindows: [QuotaWindow] = []
@@ -219,14 +204,14 @@ struct AntigravityProvider: QuotaProvider {
         if let used = extractNumber(dict["used_percentage"]) ?? extractNumber(dict["usedPercent"]) ?? extractNumber(dict["used_percent"]) {
             usedPct = used
         } else if let rem = extractNumber(dict["remaining_percentage"]) ?? extractNumber(dict["remainingPercent"]) {
-            usedPct = max(0, min(100, 100.0 - rem))
+            usedPct = 100.0 - rem
         } else if let frac = extractNumber(dict["remainingFraction"]) ?? extractNumber(dict["remaining_fraction"]) {
-            usedPct = max(0, min(100, (1.0 - frac) * 100.0))
+            usedPct = (1.0 - frac) * 100.0
         } else {
             usedPct = nil
         }
 
-        guard let usedPct else { return nil }
+        guard let usedPct, (0...100).contains(usedPct) else { return nil }
         let resetEpoch = extractNumber(dict["resets_at"]) ?? extractNumber(dict["resetsAt"]) ?? extractNumber(dict["reset_at"])
         let resetISO = (dict["resets_at"] as? String)
             ?? (dict["resetsAt"] as? String)

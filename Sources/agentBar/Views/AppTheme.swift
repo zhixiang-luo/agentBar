@@ -96,7 +96,7 @@ struct ThemePalette {
     }
 
     var actionBlue: Color {
-        isDark ? Color(hex: "#60A5FA") : Color(hex: "#007AFF")
+        isDark ? Color(hex: "#60A5FA") : Color(hex: "#1264C9")
     }
 
     var cardShadowColor: Color {
@@ -113,6 +113,16 @@ struct ThemePalette {
             return isDark ? Color(hex: "#F87171") : Color(hex: "#DC2626")
         case .neutral:
             return Color(hex: "#6B7280")
+        }
+    }
+
+    func healthText(for value: QuotaHealth) -> Color {
+        if isDark { return healthColor(for: value) }
+        switch value {
+        case .good: return Color(hex: "#15803D")
+        case .warning: return Color(hex: "#995600")
+        case .critical: return Color(hex: "#B91C1C")
+        case .neutral: return textMuted
         }
     }
 

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class SettingsWindowController {
+final class SettingsWindowController: NSObject, NSWindowDelegate {
     static let shared = SettingsWindowController()
 
     private var window: NSWindow?
@@ -10,6 +10,11 @@ final class SettingsWindowController {
 
     func open(store: AgentBarStore, initialTab: SettingsTab = .providers) {
         if let existing = window, let viewModel {
+            if !existing.isVisible {
+                viewModel.credentialDraft = store.config
+                viewModel.deepseekTestMessage = nil
+                viewModel.usage.revision += 1
+            }
             viewModel.selectedTab = initialTab
             applyAppearance(store.config.appearanceMode)
             existing.makeKeyAndOrderFront(nil)
@@ -18,6 +23,7 @@ final class SettingsWindowController {
         }
 
         let vm = SettingsViewModel(selectedTab: initialTab)
+        vm.credentialDraft = store.config
         self.viewModel = vm
 
         let rootView = SettingsView(store: store, viewModel: vm)
@@ -29,6 +35,7 @@ final class SettingsWindowController {
             backing: .buffered,
             defer: false
         )
+        newWindow.delegate = self
         newWindow.title = "agentBar 设置"
         newWindow.titlebarAppearsTransparent = true
         newWindow.appearance = store.config.appearanceMode.nsAppearance
@@ -39,6 +46,14 @@ final class SettingsWindowController {
         self.window = newWindow
         newWindow.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        // The window is retained between openings. Remove the usage task when it closes.
+        viewModel?.selectedTab = .providers
+        viewModel?.detailID = nil
+        viewModel?.credentialDraft = .default
+        viewModel?.deepseekTestMessage = nil
     }
 
     func applyAppearance(_ mode: AppAppearanceMode) {

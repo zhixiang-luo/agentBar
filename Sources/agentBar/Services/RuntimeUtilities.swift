@@ -53,41 +53,30 @@ enum ShellRunner {
                 process.standardOutput = outPipe
                 process.standardError = errPipe
 
-                let lock = NSLock()
-                var finished = false
-
-                let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global())
-                timer.schedule(deadline: .now() + timeout)
-                timer.setEventHandler {
-                    lock.lock()
-                    let shouldKill = !finished
-                    lock.unlock()
-                    if shouldKill && process.isRunning {
-                        process.terminate()
-                    }
-                }
-                timer.resume()
-
+                let completion = ShellCompletion(continuation)
                 do {
                     try process.run()
-                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    // Both streams must be drained while the command runs, even for large diagnostics.
+                    let readers = DispatchGroup()
+                    let output = CommandOutput()
+                    let errors = CommandOutput()
+                    for (pipe, buffer) in [(outPipe, output), (errPipe, errors)] {
+                        DispatchQueue.global().async(group: readers) {
+                            buffer.drain(pipe.fileHandleForReading)
+                        }
+                    }
+                    let deadline = DispatchWorkItem {
+                        if completion.finish(ShellResult(exitCode: 124, stdout: "", stderr: "timeout")), process.isRunning {
+                            process.terminate()
+                        }
+                    }
+                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: deadline)
                     process.waitUntilExit()
-
-                    lock.lock()
-                    finished = true
-                    lock.unlock()
-                    timer.cancel()
-
-                    let stdout = String(data: outData, encoding: .utf8) ?? ""
-                    let stderr = String(data: errData, encoding: .utf8) ?? ""
-                    continuation.resume(returning: ShellResult(exitCode: process.terminationStatus, stdout: stdout, stderr: stderr))
+                    readers.wait()
+                    deadline.cancel()
+                    completion.finish(ShellResult(exitCode: process.terminationStatus, stdout: output.string, stderr: errors.string))
                 } catch {
-                    lock.lock()
-                    finished = true
-                    lock.unlock()
-                    timer.cancel()
-                    continuation.resume(returning: ShellResult(exitCode: -1, stdout: "", stderr: error.localizedDescription))
+                    completion.finish(ShellResult(exitCode: -1, stdout: "", stderr: "launch failed"))
                 }
             }
         }
@@ -180,5 +169,70 @@ enum JSONPathExtractor {
             }
         }
         return current
+    }
+}
+
+private final class CommandOutput {
+    private var data = Data()
+    var string: String { String(decoding: data, as: UTF8.self) }
+
+    func drain(_ handle: FileHandle) {
+        while let block = try? handle.read(upToCount: 65536), !block.isEmpty {
+            if data.count < 4_194_304 { data.append(block) }
+        }
+    }
+}
+
+private final class ShellCompletion {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<ShellResult, Never>?
+
+    init(_ continuation: CheckedContinuation<ShellResult, Never>) { self.continuation = continuation }
+
+    @discardableResult
+    func finish(_ result: ShellResult) -> Bool {
+        lock.lock()
+        let target = continuation
+        continuation = nil
+        lock.unlock()
+        target?.resume(returning: result)
+        return target != nil
+    }
+}
+
+struct RetryDelay: LocalizedError {
+    let until: Date
+    var errorDescription: String? { "请求过于频繁，稍后将自动重试。" }
+
+    static func check(_ response: URLResponse, now: Date = Date()) throws {
+        guard let http = response as? HTTPURLResponse, http.statusCode == 429 else { return }
+        let raw = http.value(forHTTPHeaderField: "Retry-After") ?? ""
+        let date = DateFormatter()
+        date.locale = Locale(identifier: "en_US_POSIX")
+        date.timeZone = TimeZone(secondsFromGMT: 0)
+        date.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        let delay = Double(raw).flatMap { $0.isFinite && $0 >= 0 ? now.addingTimeInterval($0) : nil }
+        throw RetryDelay(until: delay ?? date.date(from: raw) ?? now.addingTimeInterval(60))
+    }
+}
+
+actor CLIVersions {
+    static let shared = CLIVersions()
+    private var cache: [String: (Date, String)] = [:]
+
+    static func parse(_ output: String) -> String? {
+        guard let match = output.range(of: #"\b\d+\.\d+\.\d+\b"#, options: .regularExpression) else { return nil }
+        return String(output[match])
+    }
+
+    func version(_ executable: String) async -> String? {
+        let url = URL(fileURLWithPath: executable).resolvingSymlinksInPath()
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        if let (previous, value) = cache[url.path], previous == modified { return value }
+        let escaped = executable.replacingOccurrences(of: "'", with: "'\\''")
+        let result = await ShellRunner.runShell("'\(escaped)' --version", timeout: 3)
+        guard result.exitCode == 0, let version = Self.parse(result.stdout) else { return nil }
+        cache[url.path] = (modified, version)
+        return version
     }
 }

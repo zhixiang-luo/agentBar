@@ -16,7 +16,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/macOS-14%2B-0F172A?style=flat-square" />
   <img alt="Stack" src="https://img.shields.io/badge/SwiftUI-Native%20%7C%20Zero%20Dependencies-16A34A?style=flat-square" />
-  <img alt="Release" src="https://img.shields.io/badge/Release-v0.2.0-E89A96?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.0-E89A96?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" />
 </p>
 
@@ -53,10 +53,12 @@ Existing quota monitors like `CodexBar`, `ClaudeBar`, and `CCBar` are feature-ri
 - **Multi-Agent Auto-Sync**:
   - **Codex**: Automatically reads `~/.codex/auth.json` for real-time 5-hour & weekly quotas, with fast tail-read fallback to `~/.codex/sessions/**/*.jsonl` when offline.
   - **Antigravity**: Syncs via the official `agy` CLI, automatically filtering out third-party Claude/GPT buckets to display only Antigravity's core 5-hour & weekly quotas.
-  - **Claude Code**: One-click installation of an official `statusLine` hook (chains cleanly with any existing user script—zero extra API calls, never hits 429).
+  - **Claude Code**: Read quota fields through the Claude Code status line on version 2.1.80 or later. The hook chains the prior command without sending a chat message.
   - **DeepSeek**: Queries the official `api.deepseek.com/user/balance` endpoint with an inline **Test** button right inside Settings.
   - **Cursor & OpenCode**: Built-in support via API key or custom CLI command.
-- **Max-Tier Adaptive Display**: Across Codex, Claude Code, and Antigravity, plans without a 5-hour rolling cap automatically display **Weekly** and **Overall / All** quotas.
+- **Source details** are available from the provider badge. The app marks expired windows as pending until new data arrives.
+- **[Usage](assets/usage-light.png)** in Settings shows local Codex and Claude Code tokens by day and [model](assets/usage-dark.png). Choose today, 7 days, or 30 days. Tap a bar to filter by day. Cached tokens are included in input. Local logs can cover multiple accounts and omit other devices.
+- **Privacy and defaults**. Usage scanning runs when opening Usage or requesting a recount. Disabling it clears the in-memory index. New configurations show used percentage and enable Codex, Claude Code and Antigravity. Existing selections are preserved. Low-quota notifications are opt-in and fire at most once per dated window when 20% or less remains.
 - **Drag-and-Drop Reordering + Toggle**: Enable or disable custom provider ordering in Settings, then drag the `≡` handle (or nudge with `↑ / ↓`) to pin your top 3 agents first.
 - **Extensible Preset Templates (No Code Needed)**: Built-in one-click templates for **SiliconFlow, Kimi / Moonshot, OpenRouter, custom CLI / OpenCode scripts, and generic HTTP JSON APIs (OneAPI / NewAPI)**.
 - **Native Light & Dark Themes**: Synchronizes `NSApp.appearance`, `NSVisualEffectView`, and both popover & Settings windows instantaneously.
@@ -68,15 +70,12 @@ Existing quota monitors like `CodexBar`, `ClaudeBar`, and `CCBar` are feature-ri
 
 ### Option 1: Direct Download (Recommended)
 
-Download the latest release from [**GitHub Releases**](https://github.com/zhixiang-luo/agentBar/releases/latest):
+[**agentBar v0.3.0**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.0) runs on Apple Silicon (arm64) with macOS 14 or later. Quit the old version before upgrading. Your provider order and display preferences are preserved.
 
-- **`.dmg` Installer (Recommended)**: Download `agentBar-v0.2.0-macos.dmg`, double-click to mount, and drag `agentBar.app` into `Applications`.
-- **`.zip` Portable Archive**: Download `agentBar-v0.2.0-macos.zip`, unzip, and double-click `agentBar.app`.
+- [Download the DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/agentBar-v0.3.0-macos.dmg), open it and drag `agentBar.app` to `Applications`.
+- [Download the ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/agentBar-v0.3.0-macos.zip), extract the archive and open `agentBar.app`.
 
-> **First-Launch Gatekeeper Note**: As an indie open-source project without an Apple Developer notarization certificate, macOS may warn on first launch. Clear the quarantine flag once in Terminal, then open normally:
-> ```bash
-> xattr -cr /Applications/agentBar.app
-> ```
+This build uses an ad-hoc signature and has not been notarized by Apple. Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/SHA256SUMS.txt) or build from source.
 
 ### Option 2: Build from Source
 
@@ -86,14 +85,14 @@ Download the latest release from [**GitHub Releases**](https://github.com/zhixia
 git clone https://github.com/zhixiang-luo/agentBar.git
 cd agentBar
 
-# 1. Run all 9 unit tests
+# 1. Run all unit tests
 ./scripts/run-tests.sh
 
 # 2. Build Release & assemble dist/agentBar.app
 ./scripts/build-app.sh
 
 # 3. Package DMG & ZIP release artifacts (optional)
-./scripts/package-release.sh 0.2.0
+./scripts/package-release.sh 0.3.0
 
 # 4. Install & launch
 cp -R dist/agentBar.app /Applications/
@@ -106,8 +105,8 @@ open /Applications/agentBar.app
 | :--- | :--- | :--- |
 | **Codex** | Auto-syncs if signed in locally (inherits macOS system proxy; custom proxy supported in Settings) | Instant |
 | **Antigravity** | Install official CLI: `brew install --cask antigravity-cli`, sign in via `agy`, then refresh | ~30s |
-| **Claude Code** | Click one-click hook setup inside `agentBar` to sync via official `statusLine` | ~5s |
-| **DeepSeek** | Paste API key in Settings → click **Test** → Save & Refresh | ~15s |
+| **Claude Code** | Enable the status line hook for Claude Code 2.1.80 or newer | ~5s |
+| **DeepSeek** | Paste API key in Settings → click **Test** → save, then enable the provider | ~15s |
 | **SiliconFlow / Kimi / OpenRouter / Custom CLI / Relays** | Click `+ Import` in footer → pick a preset → Test & Save | ~15s |
 
 ### CLI Diagnostics
@@ -120,7 +119,7 @@ open /Applications/agentBar.app
 
 ## Open Source & Privacy
 
-- **Local-First Privacy**: All configs and API keys live strictly on your machine under `~/.config/agentbar/`. Nothing is sent to third-party servers.
+- **Local-First Privacy**: Settings and API keys are stored as local JSON under `~/.config/agentbar/`. Network requests use the selected provider, custom endpoint and proxy settings. Keep these files private.
 - **Sanctioned Channels Only**: `agentBar` relies strictly on official endpoints, official CLI flags, official hooks, or explicit user configuration—never probing undocumented local host processes or internal ports.
 - **License**: Released under the [MIT License](LICENSE).
 - **Contributions**: Adding a new built-in provider takes just one Swift file conforming to `QuotaProvider`. See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -142,5 +141,6 @@ open /Applications/agentBar.app
 
 - [x] **v0.1.0**: Native macOS single-icon menu bar app, 6 built-in providers, custom CLI/HTTP extension engine
 - [x] **v0.2.0**: Native Light/Dark vibrancy themes, minimal gauge menu bar icon, light piggy App Icon, 3-card adaptive height with auto-scroll, drag-and-drop sorting, max-tier quota rules, DeepSeek live test, preset templates, and macOS DMG/ZIP releases
-- [ ] **v0.3.0**: Launch-at-login toggle, low-quota macOS notifications, additional native providers & full in-app i18n
+- [x] **v0.3.0** adds on-device usage, independent quota updates and opt-in low quota alerts.
+- [ ] Future work includes launch at login, additional native providers and localization.
 - [ ] **v1.0.0 (Cross-Platform)**: Tauri v2 + Rust **Windows system tray edition** once macOS UX is rock-solid
