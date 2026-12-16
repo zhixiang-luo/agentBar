@@ -16,7 +16,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/macOS-14%2B-0F172A?style=flat-square" />
   <img alt="Stack" src="https://img.shields.io/badge/SwiftUI-Native%20%7C%20Zero%20Dependencies-16A34A?style=flat-square" />
-  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.0-E89A96?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.1-E89A96?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" />
 </p>
 
@@ -70,12 +70,12 @@ Existing quota monitors like `CodexBar`, `ClaudeBar`, and `CCBar` are feature-ri
 
 ### Option 1: Direct Download (Recommended)
 
-[**agentBar v0.3.0**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.0) runs on Apple Silicon (arm64) with macOS 14 or later. Quit the old version before upgrading. Your provider order and display preferences are preserved.
+[**agentBar v0.3.1**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.1) runs on Apple Silicon (arm64) with macOS 14 or later. Quit the old version before upgrading. Your provider order and display preferences are preserved.
 
-- [Download the DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/agentBar-v0.3.0-macos.dmg), open it and drag `agentBar.app` to `Applications`.
-- [Download the ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/agentBar-v0.3.0-macos.zip), extract the archive and open `agentBar.app`.
+- [Download the DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.dmg), open it and drag `agentBar.app` to `Applications`.
+- [Download the ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.zip), extract the archive and open `agentBar.app`.
 
-This build uses an ad-hoc signature and has not been notarized by Apple. Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/SHA256SUMS.txt) or build from source.
+This build uses an ad-hoc signature and has not been notarized by Apple. Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/SHA256SUMS.txt) or build from source.
 
 ### Option 2: Build from Source
 
@@ -92,7 +92,7 @@ cd agentBar
 ./scripts/build-app.sh
 
 # 3. Package DMG & ZIP release artifacts (optional)
-./scripts/package-release.sh 0.3.0
+./scripts/package-release.sh 0.3.1
 
 # 4. Install & launch
 cp -R dist/agentBar.app /Applications/
@@ -142,5 +142,6 @@ open /Applications/agentBar.app
 - [x] **v0.1.0**: Native macOS single-icon menu bar app, 6 built-in providers, custom CLI/HTTP extension engine
 - [x] **v0.2.0**: Native Light/Dark vibrancy themes, minimal gauge menu bar icon, light piggy App Icon, 3-card adaptive height with auto-scroll, drag-and-drop sorting, max-tier quota rules, DeepSeek live test, preset templates, and macOS DMG/ZIP releases
 - [x] **v0.3.0** adds on-device usage, independent quota updates and opt-in low quota alerts.
+- [x] **v0.3.1** fixes a flickering refresh icon that could spin out of view or keep moving after a check finished.
 - [ ] Future work includes launch at login, additional native providers and localization.
 - [ ] **v1.0.0 (Cross-Platform)**: Tauri v2 + Rust **Windows system tray edition** once macOS UX is rock-solid

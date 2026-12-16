@@ -47,15 +47,18 @@ private struct StubProvider: QuotaProvider {
     }
     #expect(store.snapshot(for: "antigravity") != nil)
     #expect(store.refreshingIDs == ["codex"])
+    let startedAt = try #require(store.refreshStartedAt)
     let second = Task { await store.refresh([slow]) }
     try await Task.sleep(for: .milliseconds(15))
     #expect(await gate.count == 1)
+    #expect(store.refreshStartedAt == startedAt)
     store.config.setBuiltIn("codex", enabled: false)
     store.saveConfig()
     await gate.finish()
     await first.value
     await second.value
     #expect(store.snapshot(for: "codex") == nil)
+    #expect(store.refreshStartedAt == nil)
     #expect(!store.isRefreshing)
     store.config.appearanceMode = .dark
     store.saveConfig()
@@ -264,4 +267,37 @@ func hookPayload() async throws {
     withExtendedLifetime(observer) {
         #expect(changes == [Set(["claude-code"])])
     }
+}
+
+@Test("刷新指示器忽略短请求，匀速旋转且在同一周期内回到起点")
+func refreshRotation() {
+    #expect(RefreshGlyph.degrees(elapsed: -1) == 0)
+    #expect(RefreshGlyph.degrees(elapsed: 0.05) == 0)
+    #expect(RefreshGlyph.degrees(elapsed: 0.2) == 0)
+    #expect(abs(RefreshGlyph.degrees(elapsed: 0.75) - 180) < 0.001)
+    #expect(abs(RefreshGlyph.degrees(elapsed: 1.85) - 180) < 0.001)
+    #expect((0..<360).contains(RefreshGlyph.degrees(elapsed: 22.4)))
+}
+
+@Test("多平台查询共用计时起点，最后一个请求结束后立即清除")
+@MainActor func refreshIndicatorLifetime() async throws {
+    let config = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: config.baseDirectory) }
+    let store = AgentBarStore(store: config, autoStart: false)
+    let gate = Gate()
+    #expect(store.refreshStartedAt == nil)
+    let slow = Task { await store.refresh([StubProvider(result: reading("codex"), gate: gate)]) }
+    for _ in 0..<100 {
+        if await gate.count == 1 { break }
+        try await Task.sleep(for: .milliseconds(5))
+    }
+    let initial = try #require(store.refreshStartedAt)
+    await store.refresh([StubProvider(result: reading("antigravity"))])
+    #expect(store.refreshStartedAt == initial)
+    await gate.finish()
+    await slow.value
+    #expect(store.refreshStartedAt == nil)
+    #expect(!store.isRefreshing)
+    await store.refresh([StubProvider(result: reading("codex", status: .error(message: "超时")))])
+    #expect(store.refreshStartedAt == nil)
 }

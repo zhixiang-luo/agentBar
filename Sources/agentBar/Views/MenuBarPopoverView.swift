@@ -9,10 +9,49 @@ private final class DetailPresentation: ObservableObject {
     @Published var visible = false
 }
 
+// The plain style dims a disabled button for even the briefest cache read.
+private struct RefreshButtonStyle: ButtonStyle {
+    let allHidden: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(allHidden ? 0.5 : (configuration.isPressed ? 0.65 : 1))
+    }
+}
+
+struct RefreshGlyph: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let startedAt: Date?
+
+    static func degrees(elapsed: TimeInterval) -> Double {
+        // Ignore quick cache checks and avoid a reverse animation when the last task ends.
+        let turns = max(0, elapsed - 0.2) / 1.1
+        return turns.truncatingRemainder(dividingBy: 1) * 360
+    }
+
+    private var arrow: some View {
+        Image(systemName: "arrow.clockwise")
+            .font(.system(size: 10.5, weight: .medium))
+            .frame(width: 22, height: 22)
+    }
+
+    var body: some View {
+        Group {
+            if let startedAt, !reduceMotion {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { frame in
+                    let elapsed = frame.date.timeIntervalSince(startedAt)
+                    arrow.rotationEffect(.degrees(Self.degrees(elapsed: elapsed)), anchor: .center)
+                }
+            } else {
+                arrow
+            }
+        }
+        .transaction { $0.animation = nil }
+    }
+}
+
 struct MenuBarPopoverView: View {
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var store: AgentBarStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var clock = PanelClock()
 
     private var theme: ThemePalette {
@@ -178,21 +217,12 @@ struct MenuBarPopoverView: View {
             Button {
                 Task { await store.refreshAll() }
             } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 10.5, weight: .medium))
+                RefreshGlyph(startedAt: store.refreshStartedAt)
                     .foregroundStyle(theme.textSecondary)
-                    .rotationEffect(.degrees(store.isRefreshing && !reduceMotion ? 360 : 0))
-                    .animation(
-                        store.isRefreshing && !reduceMotion
-                            ? .linear(duration: 0.85).repeatForever(autoreverses: false)
-                            : .default,
-                        value: store.isRefreshing
-                    )
-                    .frame(width: 22, height: 22)
                     .background(theme.cardElevated)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RefreshButtonStyle(allHidden: store.allHidden))
             .disabled(store.isRefreshing || store.allHidden)
             .accessibilityLabel("刷新全部额度")
             .keyboardShortcut("r", modifiers: .command)

@@ -16,7 +16,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/macOS-14%2B-0F172A?style=flat-square" />
   <img alt="Stack" src="https://img.shields.io/badge/SwiftUI-原生%20%7C%20零第三方依赖-16A34A?style=flat-square" />
-  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.0-E89A96?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.1-E89A96?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" />
 </p>
 
@@ -87,12 +87,12 @@ v0.3.0 新增本机统计。点击菜单栏图标，打开右上角齿轮，再�
 
 #### 方式一　下载安装包
 
-[**agentBar v0.3.0**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.0) 适用于 Apple Silicon（arm64）和 macOS 14 及以上系统。升级前请先退出正在运行的旧版。原有的显示方式、排序和已选平台会保留。
+[**agentBar v0.3.1**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.1) 适用于 Apple Silicon（arm64）和 macOS 14 及以上系统。升级前请先退出正在运行的旧版。原有的显示方式、排序和已选平台会保留。
 
-- [下载 DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/agentBar-v0.3.0-macos.dmg)，双击打开后将 `agentBar.app` 拖入 `Applications`。
-- [下载 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/agentBar-v0.3.0-macos.zip)，解压后打开 `agentBar.app`。
+- [下载 DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.dmg)，双击打开后将 `agentBar.app` 拖入 `Applications`。
+- [下载 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.zip)，解压后打开 `agentBar.app`。
 
-此版本使用本地签名，未经 Apple 公证。可用 [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.0/SHA256SUMS.txt) 核对下载文件，或按下方说明从源码构建。
+此版本使用本地签名，未经 Apple 公证。可用 [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/SHA256SUMS.txt) 核对下载文件，或按下方说明从源码构建。
 
 #### 方式二：从源码编译（开发者）
 
@@ -109,7 +109,7 @@ cd agentBar
 ./scripts/build-app.sh
 
 # 3. 打包 DMG 与 ZIP 发布产物（可选）
-./scripts/package-release.sh 0.3.0
+./scripts/package-release.sh 0.3.1
 
 # 4. 安装到「应用程序」目录并启动
 cp -R dist/agentBar.app /Applications/
@@ -175,5 +175,6 @@ open /Applications/agentBar.app
 - [x] **v0.1.0**：macOS 原生单图标菜单栏应用、内置 6 平台与自定义命令/HTTP 扩展引擎
 - [x] **v0.2.0**：macOS 原生毛玻璃亮/暗双主题、极简开口仪表菜单栏图标、浅色小猪 App 图标、默认 3 卡片高度与自动滚动、拖拽排序与开关、Antigravity 精简 & 三平台最高档会员自适应、DeepSeek 即时测试、一键预设模板库与 DMG/ZIP 正式发布
 - [x] **v0.3.0**　设置中的本机用量、分平台刷新、到期状态与可选通知。
+- [x] **v0.3.1**　修复刷新箭头闪动、被裁切和查询结束后继续旋转的问题。
 - [ ] **后续版本**　应用内开机自启开关、更多平台与多语言界面支持。
 - [ ] **v1.0.0（跨平台）**：在 macOS 版体验打磨稳定后，推进 Tauri v2 + Rust **Windows 系统托盘版本**

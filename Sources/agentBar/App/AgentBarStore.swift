@@ -8,7 +8,15 @@ final class AgentBarStore: ObservableObject {
     @Published var config: AppConfig
     @Published var customProviders: [CustomProviderConfig]
     @Published var snapshots: [AgentQuotaSnapshot] = []
-    @Published private(set) var refreshingIDs = Set<String>()
+    // One start time for the entire batch, even as individual providers finish.
+    private(set) var refreshStartedAt: Date?
+    @Published private(set) var refreshingIDs = Set<String>() {
+        didSet {
+            if oldValue.isEmpty != refreshingIDs.isEmpty {
+                refreshStartedAt = refreshingIDs.isEmpty ? nil : Date()
+            }
+        }
+    }
     @Published private(set) var checkedAt: [String: Date] = [:]
     @Published private(set) var alertError: String?
     @Published var bannerFailed = false
