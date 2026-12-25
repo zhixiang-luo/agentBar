@@ -5,7 +5,6 @@ browser. Run from the repository root with python3 scripts/package-guides.py.
 """
 import hashlib
 import html
-import json
 import os
 from pathlib import Path
 import posixpath
@@ -18,8 +17,12 @@ import markdown
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/zhixiang-luo/agentBar"
 RAW = "https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/"
-METADATA = json.loads((ROOT / "Windows/winres.json").read_text(encoding="utf-8"))
-VERSION = METADATA["RT_VERSION"]["#1"]["0000"]["info"]["0409"]["ProductVersion"]
+# macOS and Windows can ship independently. Follow the shared guide link.
+GUIDE = re.search(r'/releases/download/v(\d+\.\d+\.\d+)/agentBar-v\1-guides\.zip',
+                  (ROOT / "README.md").read_text(encoding="utf-8"))
+if not GUIDE:
+    raise ValueError("Missing or inconsistent offline guide version in README.md")
+VERSION = GUIDE[1]
 NAME = f"agentBar-v{VERSION}-guides.zip"
 OUTPUT = Path(os.getenv("AGENTBAR_DIST_DIR", ROOT / "dist" / ("v" + VERSION)))
 

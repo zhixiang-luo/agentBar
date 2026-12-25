@@ -34,7 +34,7 @@ final class AgentBarStore: ObservableObject {
     private var wake: AnyCancellable?
     private var saved: AppConfig
     private var savedCustom: [CustomProviderConfig]
-    private let autoStart: Bool
+    let autoStart: Bool
     @Published var claudeHookInstalled: Bool
     @Published var statusBannerMessage: String?
     @Published var isPreviewingDemo: Bool = false
@@ -248,8 +248,16 @@ final class AgentBarStore: ObservableObject {
         }
     }
 
+    func setPanelLayout(_ layout: PanelLayout) {
+        guard layout != config.panelLayout else { return }
+        config.panelLayout = layout
+        saved.panelLayout = layout
+        store.saveConfig(config)
+    }
+
     func toggleDisplayMode() {
         config.showUsedInsteadOfRemaining.toggle()
+        saved.showUsedInsteadOfRemaining = config.showUsedInsteadOfRemaining
         store.saveConfig(config)
     }
 

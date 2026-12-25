@@ -13,10 +13,10 @@
   macOS のメニューバーや Windows の通知領域から、AI コーディングツールの残りの利用枠とリセット時刻を確認できます。
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">オフラインガイドと全画面例をダウンロード · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">オフラインガイドと全画面例をダウンロード · ZIP</a></p>
 <!-- /offline-link -->
 
 ## ダウンロードとインストール
@@ -24,9 +24,9 @@
 | 環境 | ダウンロード | インストール手順 |
 | --- | --- | --- |
 | Windows 10 / 11 ポータブルプレビュー版 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Intel・AMD 搭載の PC は通常 x64、Arm 搭載の PC は ARM64 を選びます。固定のフォルダーに展開し、`agentBar.exe` を実行します。 |
-| macOS 14 以降、Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | DMG を開くか ZIP を展開し、`agentBar.app` を「アプリケーション」にドラッグして起動します。 |
+| macOS 14 以降、Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | DMG を開くか ZIP を展開し、`agentBar.app` を「アプリケーション」にドラッグして起動します。 |
 
-ダウンロードの検証には [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt) を使用できます。Windows 版は未署名です。Mac 版はアドホック署名で、Apple の公証は受けていません。更新前に旧版を終了してください。
+ダウンロードの検証には [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt) を使用できます。Windows 版は未署名です。Mac 版はアドホック署名で、Apple の公証は受けていません。更新前に旧版を終了してください。
 
 ## 日本語に切り替える
 
@@ -58,9 +58,18 @@
 
 ## macOS のメニューバー
 
-Dock を使わず、メニューバーのアイコン 1 つで確認できます。初期状態では Codex、Claude Code、Antigravity が有効です。左下で使用率と残りの割合を切り替えられます。残り 20% 以下は赤になります。
+<p align="center">
+  <a href="../../assets/macos/layouts-ja.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-ja.png" width="762" alt="サンプルデータで表示した2列カードとコンパクトリスト" /></a>
+</p>
 
-- サービスのバッジで取得元、取得時刻、最終確認時刻を確認し、そのサービスだけを更新できます。接続に失敗すると過去の値はグレーになり、期限が過ぎると新しいデータを待ちます。
+[レイアウト設定](../../assets/macos/settings-ja.png) · [ダークのカード](../../assets/macos/dual-dark-ja.png) · [ライトのリスト](../../assets/macos/compact-ja.png)
+
+初期設定の**2列カード**では、短時間の上限と週間上限を横に並べて表示します。より多くのサービスを一覧で見るには、歯車 → **プロバイダ → 一般 → パネルのレイアウト → コンパクトリスト** を選びます。変更はすぐに反映され、再起動後も保持されます。画面の数値はサンプルです。
+
+Dock を使わず、メニューバーのアイコン 1 つで確認できます。初期状態では Codex、Claude Code、Antigravity が有効です。上部で使用率と残りの割合を切り替えます。残りが 20% 以下になると赤く表示されます。終了するには左上の agentBar メニューを開きます。
+
+- サービス名で取得元、取得時刻、最終確認時刻を確認し、そのサービスだけを更新できます。接続に失敗すると過去の値はグレーになり、期限が過ぎると新しいデータを待ちます。
+- 追加の利用枠の残りが 20% 以下になると、有効な値のうち残りの割合が最も少ないものを表示します。クリックすると詳細が開きます。追加のシステム通知はありません。
 - 設定でサービスの順序、未検出の項目の表示、ライト・ダーク・システム連動を変更できます。自動起動は macOS のログイン項目に追加します。
 - 残量通知は初期状態でオフです。有効にすると、確定したリセット時刻がある利用枠ごとに 1 期間に 1 回まで通知します。残高や古いデータは除外します。
 
@@ -84,7 +93,7 @@ Dock を使わず、メニューバーのアイコン 1 つで確認できます
 
 使用量画面で Codex のセッションとアーカイブ、Claude Code のプロジェクトログを集計します。初期表示は過去 7 日間です。当日や過去 30 日間にも切り替えられます。棒をクリックすると 1 日分を表示し、もう一度クリックすると元に戻ります。サービスを展開するとモデル別の内訳が表示されます。キャッシュは入力に含まれ、重複カウントしません。複数アカウントの合算や他の端末の記録の欠落により、請求と異なる場合があります。集計をオフにするとメモリ内の索引を消去し、利用枠の確認は継続します。
 
-[ライト・ダーク表示](../../assets/ui-preview.png) · [使用量](../../assets/usage-light.png) · [モデル別の内訳](../../assets/usage-dark.png) · [オフラインデモ](../../docs/prototype.html)
+[使用量](../../assets/usage-light.png)
 
 ## 診断とビルド
 

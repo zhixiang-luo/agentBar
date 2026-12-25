@@ -13,10 +13,10 @@
   Check how much of your AI coding allowance is left and when it resets, from the macOS menu bar or Windows system tray.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">Download the offline guides and all screenshots · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Download the offline guides and all screenshots · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Download and install
@@ -24,9 +24,9 @@
 | System | Download | Installation |
 | --- | --- | --- |
 | Windows 10 / 11 portable preview | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Choose x64 for most Intel and AMD PCs or ARM64 for an Arm PC. Extract the ZIP to a permanent folder and run `agentBar.exe`. |
-| macOS 14 or later on Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Open the disk image or extract the ZIP, drag `agentBar.app` into Applications and launch it. |
+| macOS 14 or later on Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Open the disk image or extract the ZIP, drag `agentBar.app` into Applications and launch it. |
 
-Check your download with [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). The Windows app is unsigned. The Mac app has an ad hoc signature and has not been notarized by Apple. Quit the old version before updating. Keep the same executable path on Windows if Claude Code is connected.
+Check your download with [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). The Windows app is unsigned. The Mac app has an ad hoc signature and has not been notarized by Apple. Quit the old version before updating. Keep the same executable path on Windows if Claude Code is connected.
 
 ### Choose a language
 
@@ -60,27 +60,32 @@ Keep the CLIs on your `PATH`. The Windows preview supports the three services ab
 
 ## macOS menu bar
 
-![agentBar in light and dark modes](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/ui-preview.png)
+<p align="center">
+  <a href="assets/macos/layouts-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-en.png" width="762" alt="Two-column cards and the compact list with sample quotas" /></a>
+</p>
 
-[Open the repository image](./assets/ui-preview.png) · [Offline interactive prototype](docs/prototype.html) (download and open in a browser)
+[Layout settings](assets/macos/settings-en.png) · [Dark cards](assets/macos/dual-dark-en.png) · [Light list](assets/macos/compact-en.png)
 
-One icon sits in the menu bar, with no Dock icon. Click it to see quotas and reset countdowns. The content area grows up to 520 pt, typically enough for three cards with two quota periods each. Scroll for more.
+**Two-column cards** show short-term and weekly quotas side by side by default. To fit more providers, click the gear and choose **Providers → General → Panel layout → Compact list**. The change takes effect immediately and persists across restarts. The screenshots show sample data in light and dark modes.
 
-- **Read the bars.** New installations show the percentage used. Click the display control at the bottom left to switch between used and remaining. Colors always reflect the remaining allowance, with red at 20% or less. Balance bars use a configurable reference amount.
-- **Check a reading.** Click the provider badge for the source, time recorded, last check and additional allowances. You can refresh a single provider here. Previous readings turn gray on connection failure. Expired windows show a pending state until new data arrives.
-- **Arrange providers.** In Settings → Providers, enable custom ordering and drag the handles or use the up and down arrows. You can hide undetected providers. Expand the bottom section for services awaiting setup.
-- **Choose an appearance.** Light is the default. Switch to Dark or System in Providers. To launch at login, add `agentBar.app` to Login Items in macOS System Settings.
-- **Get low quota alerts.** Turn on alerts in Providers and allow notifications. Each quota window can trigger one notification per period at 20% remaining or less. Stale, expired or unverified readings, balances and windows without reset times are excluded.
+One icon sits in the menu bar, with no Dock icon. Scroll when the content area reaches 520 pt.
+
+- **Read the bars.** Select Left or Used at the top. An upgrade keeps your selection. New installations start with Used. Bars use each provider’s color and turn red at 20% remaining or less. Balances use a reference amount. Unlimited plans show a label.
+- **Check a reading.** Click a provider name for its source, recording time, last check and additional allowances. Refresh that provider on its own. Previous readings turn gray on connection failure. Expired windows wait for new data.
+- **Spot low extra quotas.** When a verified extra quota for Codex or Antigravity has 20% or less remaining, the panel highlights the lowest one. Click the hint to see details. It sends no extra system notifications.
+- **Arrange providers.** In Settings → Providers, enable custom ordering and drag the handles or use the up and down arrows. Hide undetected providers or expand the bottom section for services awaiting setup.
+- **Appearance and exit.** Light is the default. Switch to Dark or System in Providers. Quit from the agentBar menu at the top left. To launch at login, add `agentBar.app` to Login Items in macOS System Settings.
+- **System notifications.** Low quota alerts are off by default. Turn them on in Providers and grant permission. Each primary window with a known reset time can trigger one notification per period at 20% remaining or less. Stale, expired or unverified readings and balances are excluded.
 
 ### Antigravity quotas
 
-agentBar uses the official `agy usage --json` command, which requires agy 1.5.22 or later. The main card prioritizes Gemini. Open the model details to see other model groups and reset times reported for your plan.
+agentBar uses the official `agy usage --json` command, which requires agy 1.5.22 or later. The main card prioritizes Gemini. Click the provider name or a quota hint to see other model groups and reset times reported for your plan.
 
 Network errors retry automatically. If the card says **Paused**, copy the sign-in command from the card, run it in Terminal and retry on that card. Refreshing all providers skips paused checks. Signing in with a Gemini API key does not provide account quotas.
 
-| Light · [Repository image](./assets/antigravity-light.png) | Dark · [Repository image](./assets/antigravity-dark.png) |
-| --- | --- |
-| ![Sample Antigravity card, details and retry in light mode](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/antigravity-light.png) | ![Sample Antigravity card, details and retry in dark mode](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/antigravity-dark.png) |
+<p align="center">
+  <a href="assets/macos/antigravity-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/antigravity-en.png" width="670" alt="Sample Antigravity quotas, model details, sign-in and retry states" /></a>
+</p>
 
 ### Connect providers
 
@@ -93,7 +98,7 @@ New macOS installations enable Codex, Antigravity and Claude Code by default. Se
 | Claude Code | With version 2.1.80 or later, click Enable in Providers. The macOS app backs up the existing `statusLine` configuration and chains the previous command. Quotas appear when the next subscription session supplies them. |
 | DeepSeek | Paste an API key into Keys & Proxy. Click Test to check the balance, save the changes, then enable DeepSeek. Testing does not save the draft. |
 | Cursor / OpenCode | In Keys & Proxy, enter a Cursor admin key and monthly reference budget, or an OpenCode command that outputs standard quota JSON. |
-| SiliconFlow, Kimi, OpenRouter, custom commands or HTTP APIs | Click **+ Import provider**, choose a template, enter the settings, then test and save. |
+| SiliconFlow, Kimi, OpenRouter, custom commands or HTTP APIs | Click **+ Add provider**, choose a template, enter the settings, then test and save. |
 
 See the [provider and custom integration guide](docs/PROVIDER_GUIDE.md).
 
@@ -136,3 +141,5 @@ Launch `dist/agentBar.app` directly or quit the previous version and drag the ne
 The macOS app stores settings and API keys in JSON files under `~/.config/agentbar/`. Keep these files private. Token counting happens locally. Quota requests go to the relevant provider or a configured endpoint. Custom commands run on your Mac, so use only trusted sources.
 
 agentBar is available under the [MIT license](LICENSE). See the [architecture](docs/ARCHITECTURE.md), [testing and release checklist](docs/TESTING.md), [contributing guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
+
+The [early interactive prototype](docs/prototype.html) shows the previous design. Download the file to view it offline.

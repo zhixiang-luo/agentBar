@@ -1,6 +1,20 @@
 enum PanelStrings {
     // en, ja, ko, es, fr, de, pt-BR, ru
     static let rows: [String: [String]] = [
+        "剩余": ["Left", "残り", "남음", "Queda", "Restant", "Frei", "Restante", "Остаток"],
+        "已用": ["Used", "使用済み", "사용", "Usado", "Utilisé", "Genutzt", "Usado", "Расход"],
+        "反重力": ["Antigravity", "Antigravity", "Antigravity", "Antigravity", "Antigravity", "Antigravity", "Antigravity", "Antigravity"],
+        "订阅": ["Plan", "プラン", "구독", "Plan", "Forfait", "Abo", "Plano", "Подписка"],
+        "添加平台": ["Add provider", "サービスを追加", "서비스 추가", "Añadir servicio", "Ajouter un service", "Dienst hinzufügen", "Adicionar serviço", "Добавить сервис"],
+        "5 小时": ["5 hours", "5時間", "5시간", "5 horas", "5 h", "5 Std.", "5 horas", "5 ч"],
+        "每周": ["Weekly", "週間", "주간", "Semanal", "Hebdo", "Woche", "Semanal", "Неделя"],
+        "{0} 小时 {1} 分": ["{0}h {1}m", "{0}時間{1}分", "{0}시간 {1}분", "{0} h {1} min", "{0} h {1} min", "{0} h {1} min", "{0}h {1}min", "{0} ч {1} мин"],
+        "{0} 天 {1} 小时": ["{0}d {1}h", "{0}日{1}時間", "{0}일 {1}시간", "{0} d {1} h", "{0} j {1} h", "{0} T {1} h", "{0}d {1}h", "{0} д {1} ч"],
+        "{0} 分钟": ["{0}m", "{0}分", "{0}분", "{0} min", "{0} min", "{0} min", "{0}min", "{0} мин"],
+        "{0} 小时": ["{0}h", "{0}時間", "{0}시간", "{0} h", "{0} h", "{0} h", "{0}h", "{0} ч"],
+        "{0} 天": ["{0}d", "{0}日", "{0}일", "{0} d", "{0} j", "{0} T", "{0}d", "{0} д"],
+        "{0}后重置": ["Resets in {0}", "{0}後にリセット", "{0} 후 초기화", "En {0}", "Dans {0}", "Reset in {0}", "Em {0}", "Через {0}"],
+        "{0}仅剩 {1}%": ["{0} · {1}% left", "{0} 残り{1}%", "{0} {1}% 남음", "{0} · queda {1} %", "{0} · reste {1} %", "{0} · {1} % frei", "{0} · restam {1}%", "{0} · ост. {1} %"],
         "正在检查已启用的平台…": ["Checking enabled providers…", "有効なサービスを確認中…", "활성화된 서비스 확인 중…", "Comprobando proveedores activos…", "Vérification des services activés…", "Aktive Anbieter werden geprüft…", "Verificando provedores ativos…", "Проверка включённых сервисов…"],
         "已隐藏所有平台": ["All providers are hidden", "すべてのサービスが非表示です", "모든 서비스가 숨겨져 있습니다", "Todos los proveedores están ocultos", "Tous les services sont masqués", "Alle Anbieter sind ausgeblendet", "Todos os provedores estão ocultos", "Все сервисы скрыты"],
         "选择显示的平台": ["Choose providers to show", "表示するサービスを選択", "표시할 서비스 선택", "Elegir proveedores visibles", "Choisir les services à afficher", "Sichtbare Anbieter wählen", "Escolher provedores visíveis", "Выбрать видимые сервисы"],

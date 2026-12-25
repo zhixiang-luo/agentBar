@@ -201,7 +201,28 @@ struct SettingsView: View {
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
-                        .frame(width: 230)
+                        .frame(width: 230, alignment: .trailing)
+                    }
+
+                    HairlineDivider(color: theme.divider).padding(.leading, 14)
+                    nativeRow {
+                        Text(tr("面板布局"))
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(theme.textPrimary)
+                        Spacer()
+                        Picker(tr("面板布局"), selection: Binding(
+                            get: { store.config.panelLayout },
+                            set: store.setPanelLayout
+                        )) {
+                            ForEach(PanelLayout.allCases, id: \.self) { layout in
+                                Text(layout.title).tag(layout)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .accessibilityLabel(tr("面板布局"))
+                        .accessibilityIdentifier("panel-layout")
+                        .frame(width: 280, alignment: .trailing)
                     }
 
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
@@ -219,7 +240,7 @@ struct SettingsView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(width: 196)
+                        .frame(width: 196, alignment: .trailing)
                     }
 
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
@@ -506,7 +527,7 @@ struct SettingsView: View {
             .help(tr("查看数据来源、额度明细和同步状态"))
             .popover(isPresented: Binding(get: { viewModel.detailID == id }, set: { if !$0 { viewModel.detailID = nil } })) {
                 QuotaDetails(snapshot: snap, checkedAt: store.checkedAt[id], showUsed: store.config.showUsedInsteadOfRemaining,
-                             busy: store.refreshingIDs.contains(id)) {
+                             busy: store.refreshingIDs.contains(id), interval: store.config.refreshIntervalMinutes) {
                     Task { await store.refreshOne(id) }
                 }
             }

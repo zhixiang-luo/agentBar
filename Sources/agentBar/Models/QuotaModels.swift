@@ -48,19 +48,22 @@ struct QuotaWindow: Identifiable, Codable, Equatable {
     let kind: QuotaWindowKind
     let resetsAt: Date?
     let detail: String?
+    let modelGroup: String?
 
     init(
         id: String = UUID().uuidString,
         label: String,
         kind: QuotaWindowKind,
         resetsAt: Date? = nil,
-        detail: String? = nil
+        detail: String? = nil,
+        modelGroup: String? = nil
     ) {
         self.id = id
         self.label = label
         self.kind = kind
         self.resetsAt = resetsAt
         self.detail = detail
+        self.modelGroup = modelGroup
     }
 
     /// 剩余比例 (0.0 ... 1.0)
@@ -104,14 +107,22 @@ struct QuotaWindow: Identifiable, Codable, Equatable {
         return resetsAt <= now
     }
 
+    // Compact and full labels must agree, especially for fractional reads near 0 and 100.
+    func percentageDigits(showUsed: Bool, now: Date) -> String? {
+        guard case .percentage(let used) = kind, used.isFinite, !isUnlimited, !expired(at: now) else { return nil }
+        let clamped = min(max(used, 0), 100)
+        let number = showUsed ? clamped : 100 - clamped
+        if number > 0 && number < 0.5 { return "<1" }
+        if number >= 99.5 && number < 100 { return ">99" }
+        return String(Int(number.rounded()))
+    }
+
     func formattedPrimaryValue(showUsed: Bool, now: Date = Date()) -> String {
         guard !expired(at: now) else { return tr("待同步") }
         if isUnlimited { return tr("无限额度") }
         switch kind {
         case .percentage:
-            let number = showUsed ? usedPercent : remainingPercent
-            guard number.isFinite else { return tr("待同步") }
-            let value = number > 0 && number < 0.5 ? "<1" : (number >= 99.5 && number < 100 ? ">99" : "\(Int(number.rounded()))")
+            guard let value = percentageDigits(showUsed: showUsed, now: now) else { return tr("待同步") }
             return tr(showUsed ? "已用 {0}%" : "剩余 {0}%", value)
         case .balance(let amount, let currency, _):
             let symbol = Self.currencySymbol(for: currency)
@@ -221,6 +232,7 @@ enum QuotaTimeFormatter {
     ) -> String? {
         guard let date else { return nil }
         let interval = date.timeIntervalSince(now)
+        guard interval.isFinite, interval < Double(Int.max) else { return nil }
         if interval <= 0 { return tr("已到重置时间，等待新数据") }
         if interval <= 60 {
             return tr("即将重置")

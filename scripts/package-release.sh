@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="agentBar"
-VERSION="${1:-0.4.0}"
+VERSION="${1:-0.4.2}"
 DIST_DIR="${AGENTBAR_DIST_DIR:-$ROOT_DIR/dist}"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 ZIP_PATH="$DIST_DIR/${APP_NAME}-v${VERSION}-macos.zip"

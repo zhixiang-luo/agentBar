@@ -13,10 +13,10 @@
   Проверяйте остаток лимитов ИИ-инструментов для разработки и время их обновления в строке меню macOS или в области уведомлений Windows.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">Скачать руководства и все снимки экрана для просмотра офлайн · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Скачать руководства и все снимки экрана для просмотра офлайн · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Загрузка и установка
@@ -24,9 +24,9 @@
 | Система | Загрузка | Установка |
 | --- | --- | --- |
 | Windows 10 / 11, предварительная портативная версия | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Для большинства компьютеров Intel и AMD выберите x64, для компьютеров на Arm — ARM64. Распакуйте архив в постоянную папку и запустите `agentBar.exe`. |
-| macOS 14 и новее на Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Откройте DMG или распакуйте ZIP и перетащите `agentBar.app` в папку «Программы». |
+| macOS 14 и новее на Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Откройте DMG или распакуйте ZIP и перетащите `agentBar.app` в папку «Программы». |
 
-Сверьте контрольную сумму с [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). Версия для Windows поставляется без цифровой подписи. Приложение для Mac подписано локально и не проходило нотариальную проверку Apple. Перед обновлением закройте старую версию.
+Сверьте контрольную сумму с [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). Версия для Windows поставляется без цифровой подписи. Приложение для Mac подписано локально и не проходило нотариальную проверку Apple. Перед обновлением закройте старую версию.
 
 ## Как включить русский язык
 
@@ -58,9 +58,18 @@
 
 ## Строка меню macOS
 
-Приложение занимает один значок в строке меню и не появляется в Dock. По умолчанию включены Codex, Claude Code и Antigravity. В левом нижнем углу можно выбрать отображение расхода или остатка. Когда остаётся 20 % или меньше, полоса становится красной.
+<p align="center">
+  <a href="../../assets/macos/layouts-ru.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-ru.png" width="762" alt="Две колонки и компактный список с демонстрационными данными" /></a>
+</p>
 
-- Нажмите значок сервиса, чтобы узнать источник, время получения данных и последней проверки или обновить только этот сервис. Если соединение прервалось, прежнее значение станет серым. После сброса приложение ждёт новых данных.
+[Настройки вида](../../assets/macos/settings-ru.png) · [Карточки в тёмной теме](../../assets/macos/dual-dark-ru.png) · [Список в светлой теме](../../assets/macos/compact-ru.png)
+
+По умолчанию выбран режим **Две колонки**. Краткосрочный и недельный лимиты показаны рядом. Чтобы видеть больше сервисов, нажмите шестерёнку и выберите **Сервисы → Основные → Вид панели → Компактный список**. Выбор действует сразу и сохраняется при перезапуске. На снимках показаны демонстрационные данные.
+
+Приложение занимает один значок в строке меню и не появляется в Dock. По умолчанию включены Codex, Claude Code и Antigravity. Вверху можно выбрать расход или остаток. Когда остаётся 20 % или меньше, полоса становится красной. Для выхода откройте меню agentBar в левом верхнем углу.
+
+- Нажмите название сервиса, чтобы узнать источник, время получения данных и последней проверки или обновить только этот сервис. Если соединение прервалось, прежнее значение станет серым. После сброса приложение ждёт новых данных.
+- Если от дополнительного лимита осталось 20 % или меньше, панель выделит наименьший актуальный остаток в процентах. Нажмите на него, чтобы открыть подробности. Дополнительные системные уведомления не отправляются.
 - В настройках измените порядок сервисов, скройте необнаруженные и выберите светлую, тёмную или системную тему. Для автозапуска добавьте приложение в объекты входа macOS.
 - Уведомления по умолчанию отключены. После включения приходит не более одного уведомления за период с известным временем сброса. Денежные балансы, устаревшие и непроверенные данные исключаются.
 
@@ -84,7 +93,7 @@
 
 В разделе статистики учитываются активные и архивные сеансы Codex и журналы проектов Claude Code. По умолчанию показаны последние семь дней. Можно выбрать сегодня или последние 30 дней. Нажмите столбец для просмотра одного дня и повторно для возврата ко всему периоду. Разверните сервис для просмотра моделей. Кэшированные токены входят во входные и учитываются один раз. Данные локальных аккаунтов могут объединяться, а активность на других устройствах пропускается. Поэтому итог может отличаться от счёта. При отключении статистики индекс в памяти очищается, а проверка лимитов продолжается.
 
-[Темы](../../assets/ui-preview.png) · [Расход](../../assets/usage-light.png) · [Модели](../../assets/usage-dark.png) · [Автономный прототип](../../docs/prototype.html)
+[Расход](../../assets/usage-light.png)
 
 ## Диагностика и сборка
 

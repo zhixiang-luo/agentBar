@@ -13,20 +13,20 @@
   在 macOS 選單列或 Windows 系統匣查看 AI 程式設計工具的剩餘額度與重設時間。
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">下載離線說明與所有截圖 · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">下載離線說明與所有截圖 · ZIP</a></p>
 <!-- /offline-link -->
 
 ## 下載與安裝
 
 | 系統 | 下載 | 安裝方式 |
 | --- | --- | --- |
-| macOS 14 以上，Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | 先結束舊版。打開 DMG 或解壓縮 ZIP，將 `agentBar.app` 拖入「應用程式」並開啟。 |
+| macOS 14 以上，Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | 先結束舊版。打開 DMG 或解壓縮 ZIP，將 `agentBar.app` 拖入「應用程式」並開啟。 |
 | Windows 10 / 11，免安裝預覽版 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | 一般 Intel 或 AMD 電腦選 x64，ARM 電腦選 ARM64。解壓縮到固定資料夾，再執行 `agentBar.exe`。 |
 
-下載後可用 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt) 核對檔案。macOS 版採用本機簽章，尚未經 Apple 公證。Windows 版未簽章。
+下載後可用 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt) 核對檔案。macOS 版採用本機簽章，尚未經 Apple 公證。Windows 版未簽章。
 
 ## 切換語言
 
@@ -56,9 +56,18 @@ Windows 實際畫面，額度為範例資料。[模型明細](../../assets/windo
 
 ## macOS 選單列
 
-選單列只佔一個圖示，不佔用 Dock。首次安裝會啟用 Codex、Claude Code 和 Antigravity。左下角可切換已用或剩餘百分比。剩餘額度不超過 20% 時，長條會變紅。餘額按設定的參考金額顯示。
+<p align="center">
+  <a href="../../assets/macos/layouts-zh-Hant.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-zh-Hant.png" width="762" alt="雙列卡片與緊湊列表，使用範例資料" /></a>
+</p>
 
-- 點服務徽章可查看來源、資料時間、上次檢查時間及其他額度，也可單獨更新該服務。連線失敗時舊資料會變灰，過了重設時間會等候新資料。
+[查看版面設定](../../assets/macos/settings-zh-Hant.png) · [深色雙列卡片](../../assets/macos/dual-dark-zh-Hant.png) · [淺色緊湊列表](../../assets/macos/compact-zh-Hant.png)
+
+預設使用**雙列卡片**，並排顯示短期與每週額度。想一次看到更多服務，請點齒輪 → **平台管理 → 通用 → 面板佈局 → 緊湊列表**。切換後立即生效，重新啟動時會保留選擇。上圖使用範例資料。
+
+選單列只佔一個圖示，不佔用 Dock。首次安裝會啟用 Codex、Claude Code 和 Antigravity。在面板頂端切換已用或剩餘百分比。剩餘額度不超過 20% 時，進度條會變紅。點左上角的 agentBar 可結束程式。
+
+- 點服務名稱可查看來源、資料時間、上次檢查時間及其他額度，也可單獨更新該服務。連線失敗時舊資料會變灰，過了重設時間會等候新資料。
+- 若額外模型的有效讀數剩餘不超過 20%，面板會標出剩餘比例最低的一項。點提示可查看詳情，不會另外發送系統通知。
 - 在「平台管理」中可隱藏未偵測到的服務、拖曳排序、切換淺色或深色模式，或跟隨系統。若想登入時啟動，請將程式加入 macOS 的登入項目。
 - 低額度通知預設關閉。啟用後，有明確重設時間的額度每個週期最多通知一次。餘額、過期或未核實的資料不會觸發通知。
 
@@ -68,7 +77,7 @@ Windows 實際畫面，額度為範例資料。[模型明細](../../assets/windo
   <a href="../../assets/macos/antigravity-zh-Hant.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/antigravity-zh-Hant.png" alt="反重力的額度、模型明細與重新登入提示，使用範例資料" /></a>
 </p>
 
-使用 `brew install --cask antigravity-cli` 安裝，或用 `brew upgrade --cask antigravity-cli` 更新。macOS 版透過 `agy usage --json` 讀取額度，需 agy 1.5.22 以上。主卡顯示 Gemini，點「更多模型」可查看其他模型群組。網路錯誤會自動重試。若顯示暫停，請複製登入命令，登入後在原卡片重試。全部重新整理會略過已暫停的服務。使用 Gemini API 金鑰無法取得這類訂閱額度。
+使用 `brew install --cask antigravity-cli` 安裝，或用 `brew upgrade --cask antigravity-cli` 更新。macOS 版透過 `agy usage --json` 讀取額度，需 agy 1.5.22 以上。主卡優先顯示 Gemini，點「反重力」標題可查看其他模型群組。網路錯誤會自動重試。若顯示暫停，請複製登入命令，登入後在原卡片重試。全部重新整理會略過已暫停的服務。使用 Gemini API 金鑰無法取得這類訂閱額度。
 
 | 服務 | macOS 設定 |
 | --- | --- |
@@ -82,7 +91,7 @@ Windows 實際畫面，額度為範例資料。[模型明細](../../assets/windo
 
 「使用量」會統計本機 Codex 工作階段、封存記錄與 Claude Code 專案記錄。預設顯示最近 7 天，也可選今天或 30 天。點長條可查看單日，再點一次回到整個區間。展開服務可查看模型及快取。輸入已含快取，合計時不會重複計算。多帳號資料可能合併，其他裝置的活動則不會計入，結果可能與帳單不同。關閉統計會清除記憶體索引，訂閱額度仍會更新。
 
-[淺色與深色外觀](../../assets/ui-preview.png) · [用量總覽](../../assets/usage-light.png) · [模型明細](../../assets/usage-dark.png) · [離線互動原型](../../docs/prototype.html)
+[用量總覽](../../assets/usage-light.png)
 
 ## 診斷與建置
 

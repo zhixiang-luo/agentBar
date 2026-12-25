@@ -82,7 +82,7 @@ extension AntigravityProvider {
                 // 不同模型组可能复用同一 bucket ID，不能合并提醒或在 SwiftUI 中覆盖另一行。
                 let prefix = supplemental ? "agy-extra-" : "agy-main-"
                 let id = prefix + "\(groupID)-\(bucketID ?? key)"
-                guard let row = buildWindow(bucket, label: label, id: id, supplemental: supplemental),
+                guard let row = buildWindow(bucket, label: label, id: id, supplemental: supplemental, modelGroup: title),
                       ids.insert(id).inserted else { continue }
                 ranked.append((window == "5 小时额度" ? 0 : window == "周额度" ? 1 : 2, row))
             }
@@ -103,7 +103,8 @@ extension AntigravityProvider {
         return models.contains("gpt") ? "GPT" : "第三方模型"
     }
 
-    private static func buildWindow(_ bucket: AgyObject, label: String, id: String, supplemental: Bool = false) -> QuotaWindow? {
+    private static func buildWindow(_ bucket: AgyObject, label: String, id: String, supplemental: Bool = false,
+                                    modelGroup: String? = nil) -> QuotaWindow? {
         guard bucket["disabled"] as? Bool != true, supplemental || !isThirdPartyGroup(bucket) else { return nil }
         let used: Double
         if let value = number(bucket["used_percentage"] ?? bucket["usedPercent"] ?? bucket["used_percent"]) {
@@ -121,7 +122,8 @@ extension AntigravityProvider {
         guard (0...100).contains(used) else { return nil }
         let reset = bucket["resetTime"] ?? bucket["reset_time"] ?? bucket["resets_at"] ?? bucket["resetsAt"] ?? bucket["reset_at"]
         let date = StandardQuotaPayload.WindowItem.parseDate(epoch: number(reset), iso: reset as? String)
-        return QuotaWindow(id: id, label: label, kind: .percentage(usedPercent: used), resetsAt: validReset(date))
+        return QuotaWindow(id: id, label: label, kind: .percentage(usedPercent: used), resetsAt: validReset(date),
+                           modelGroup: modelGroup)
     }
 
     private static func validReset(_ date: Date?) -> Date? {

@@ -17,7 +17,9 @@ macOS 版使用 SwiftUI 和 AppKit。Windows 便携预览版使用 Go，代码�
 
 - 两端默认均为简体中文，共 10 种界面语言。macOS 从「设置 → 平台管理 → 界面语言」切换。Windows 从面板左下角的地球图标切换，词条位于 [language.go](../Windows/language.go)。
 - Windows 的 [dashboard.go](../Windows/dashboard.go) 处理额度分组、卡片和交互区域，[dashboard_windows.go](../Windows/dashboard_windows.go) 管理 Win32 浮窗与键盘事件。[drawing_windows.go](../Windows/drawing_windows.go) 用 GDI 渲染字体并合成透明窗口。[托盘主循环](../Windows/tray_windows.go) 保留 F10 标准菜单和无托盘时的备用路径。
-- macOS 的 `QuotaWindow` 可表示已用百分比或账户余额。百分比可切换为剩余值，余额始终显示金额。进度条的颜色按剩余比例判断，超过 50% 为绿色，超过 20% 且不超过 50% 为黄色，其余为红色。余额进度按参考满额计算。无限额度显示权益，不虚构使用比例。
+- macOS 的 `QuotaWindow` 可表示已用百分比或账户余额。顶部可切换剩余或已用，余额始终显示金额并按参考满额计算进度。正常进度条按平台着色，可信读数的剩余比例不超过 20% 时标红。过期窗口等待新数据，旧读数变灰，无限额度只显示权益。
+- `AppConfig.panelLayout` 默认值为 `dualColumn`，旧配置缺少此项或值未知时也使用双列。`compactList` 对应紧凑列表。布局只改变展示，切换不会重新采集、改动排序或覆盖凭据草稿。
+- [PanelRow](../Sources/agentBar/Models/PanelReadings.swift) 按已有顺序将同组相邻的百分比周期配对。两种布局共用 [PanelReadingsView](../Sources/agentBar/Views/PanelReadingsView.swift)。单周期、余额、带详细说明的读数和无限额度不参与配对。
 - 菜单面板宽 332 pt，内容区最高 520 pt，超过后滚动。正常双窗口卡片一般可显示三个平台，附加提示、长文案和更多额度窗口会改变实际高度。
 
 ### 配置和网络
@@ -40,6 +42,7 @@ macOS 版使用 SwiftUI 和 AppKit。Windows 便携预览版使用 Go，代码�
 ## 3. 刷新和本机统计
 
 - `AgentBarStore` 按平台合并重复查询，先返回的结果先显示。修改凭据、切换 Codex 账号或关闭平台时，相关的旧请求失效。网络错误时保留可核对的上次读数，区分采集时间和检查时间。
-- `CacheWatcher` 监听缓存文件的原子替换，合并短时间内的改动。到达重置时间后窗口显示「待同步」。低额度提醒默认关闭，只对有明确重置时间的可信百分比窗口判断。
+- `CacheWatcher` 监听缓存文件的原子替换，合并短时间内的改动。到达重置时间后窗口显示「待同步」。系统低额度通知默认关闭，只检查有明确重置时间的可信主窗口。
+- `supplementalWarning` 在未铺开的附加百分比窗口中选取余量最低且剩余不超过 20% 的一项。已过期、暂停登录、历史和未核实数据不会触发面板提示。附加提示不参与系统通知和轮询调度。
 - `TokenUsageScanner` 在使用量页读取 Codex 会话、归档及 Claude Code 项目日志。按本地自然日汇总最近 30 天的计数。文件身份、偏移、行尾摘要和去重信息保存在内存中。关闭统计或退出应用后释放。
 - Codex 使用会话累计值的增量，Claude Code 使用消息与请求标识去重。输入包含缓存，输出包含推理，统计结果不换算成套餐百分比。

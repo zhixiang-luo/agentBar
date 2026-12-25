@@ -13,10 +13,10 @@
   Behalte in der macOS-Menüleiste oder im Windows-Infobereich im Blick, wie viel KI-Kontingent dir bleibt und wann es zurückgesetzt wird.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">Offline-Anleitungen und alle Screenshots herunterladen · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Offline-Anleitungen und alle Screenshots herunterladen · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Download und Installation
@@ -24,9 +24,9 @@
 | System | Download | Installation |
 | --- | --- | --- |
 | Windows 10 / 11, portable Vorschau | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Für die meisten Intel- und AMD-PCs passt x64, für Arm-PCs ARM64. Entpacke die ZIP-Datei in einen festen Ordner und öffne `agentBar.exe`. |
-| macOS 14 oder neuer mit Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Öffne das DMG oder entpacke die ZIP-Datei. Ziehe `agentBar.app` in den Ordner „Programme“. |
+| macOS 14 oder neuer mit Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Öffne das DMG oder entpacke die ZIP-Datei. Ziehe `agentBar.app` in den Ordner „Programme“. |
 
-Prüfsummen für den Download findest du unter [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). Die Windows-App ist unsigniert. Die Mac-App ist lokal signiert und wurde von Apple nicht notarisiert. Beende die alte Version vor einem Update.
+Prüfsummen für den Download findest du unter [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). Die Windows-App ist unsigniert. Die Mac-App ist lokal signiert und wurde von Apple nicht notarisiert. Beende die alte Version vor einem Update.
 
 ## Auf Deutsch umstellen
 
@@ -58,9 +58,18 @@ Die Programme müssen über `PATH` erreichbar sein. Ein vorhandener fremder Stat
 
 ## macOS-Menüleiste
 
-Ein Symbol in der Menüleiste genügt. Das Dock bleibt frei. Codex, Claude Code und Antigravity sind anfangs aktiv. Unten links wechselst du zwischen Verbrauch und Restkontingent. Bei höchstens 20 % Rest wird der Balken rot.
+<p align="center">
+  <a href="../../assets/macos/layouts-de.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-de.png" width="762" alt="Zwei Spalten und kompakte Liste mit Beispieldaten" /></a>
+</p>
 
-- Klicke auf das Dienstsymbol, um Quelle, Erfassungszeit und letzte Prüfung zu sehen oder nur diesen Dienst zu aktualisieren. Bei einem Verbindungsfehler erscheint der vorherige Wert grau. Nach Ablauf wartet die App auf neue Daten.
+[Layout-Einstellungen](../../assets/macos/settings-de.png) · [Karten im Dunkelmodus](../../assets/macos/dual-dark-de.png) · [Liste im hellen Modus](../../assets/macos/compact-de.png)
+
+Die Standardansicht **Zwei Spalten** zeigt Kurzzeit- und Wochenkontingente nebeneinander. Für mehr Dienste auf einen Blick klicke auf das Zahnrad und wähle **Dienste → Allgemein → Panel-Layout → Kompakte Liste**. Die Einstellung gilt sofort und bleibt beim Neustart erhalten. Die Bilder zeigen Beispieldaten.
+
+Ein Symbol in der Menüleiste genügt. Das Dock bleibt frei. Codex, Claude Code und Antigravity sind anfangs aktiv. Oben wechselst du zwischen Verbrauch und Restkontingent. Bei höchstens 20 % Rest wird der Balken rot. Über das Menü agentBar oben links beendest du die App.
+
+- Klicke auf den Dienstnamen, um Quelle, Erfassungszeit und letzte Prüfung zu sehen oder nur diesen Dienst zu aktualisieren. Bei einem Verbindungsfehler erscheint der vorherige Wert grau. Nach Ablauf wartet die App auf neue Daten.
+- Bleiben bei einem zusätzlichen Kontingent höchstens 20 % übrig, zeigt das Panel den niedrigsten gültigen Restanteil an. Ein Klick öffnet die Details. Es gibt keine zusätzliche Systembenachrichtigung.
 - In den Einstellungen kannst du Dienste sortieren, nicht erkannte Dienste ausblenden und das helle, dunkle oder Systemdesign wählen. Für den automatischen Start füge die App zu den macOS-Anmeldeobjekten hinzu.
 - Warnungen sind anfangs ausgeschaltet. Nach der Aktivierung gibt es pro Zeitraum mit bekanntem Reset höchstens eine Warnung. Guthaben und veraltete oder ungeprüfte Daten sind ausgenommen.
 
@@ -84,7 +93,7 @@ Installiere die CLI mit `brew install --cask antigravity-cli` oder aktualisiere 
 
 Die Verbrauchsansicht wertet Codex-Sitzungen und -Archive sowie Claude-Code-Projektprotokolle aus. Standardmäßig siehst du sieben Tage. Du kannst auch heute oder die letzten 30 Tage wählen. Ein Klick auf einen Balken zeigt den jeweiligen Tag. Ein weiterer Klick führt zurück. Klappe einen Dienst auf, um die Modelle zu sehen. Zwischengespeicherte Tokens sind in der Eingabe enthalten und werden nur einmal gezählt. Lokale Konten können zusammengefasst sein und andere Geräte fehlen. Deshalb kann die Rechnung abweichen. Beim Abschalten der Statistik wird der Index im Arbeitsspeicher gelöscht. Die Kontingentprüfung läuft weiter.
 
-[Designs](../../assets/ui-preview.png) · [Verbrauch](../../assets/usage-light.png) · [Modelle](../../assets/usage-dark.png) · [Offline-Prototyp](../../docs/prototype.html)
+[Verbrauch](../../assets/usage-light.png)
 
 ## Diagnose und Build
 

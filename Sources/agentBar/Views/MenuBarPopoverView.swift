@@ -30,8 +30,9 @@ struct RefreshGlyph: View {
 
     private var arrow: some View {
         Image(systemName: "arrow.clockwise")
-            .font(.system(size: 10.5, weight: .medium))
-            .frame(width: 22, height: 22)
+            .font(.system(size: 13, weight: .medium))
+            .frame(width: 28, height: 28)
+            .contentShape(Rectangle())
     }
 
     var body: some View {
@@ -58,20 +59,20 @@ struct MenuBarPopoverView: View {
         ThemePalette(colorScheme: colorScheme, appearanceMode: store.config.appearanceMode)
     }
 
-    // 默认舒适展示最多 3 张平台卡片（约 520pt），超过 3 张自动出现滚动条
+    // Limit height, not platform count. The compact layout fits more readings.
     private let maxBodyHeight: CGFloat = 520
-    private let chromeHeight: CGFloat = 79
+    private let headerHeight: CGFloat = 49
+    private let footerHeight: CGFloat = 38
+    private var chromeHeight: CGFloat { headerHeight + footerHeight }
 
     private var clampedBodyHeight: CGFloat {
-        let raw = max(store.measuredBodyHeight, 120)
+        let raw = max(store.measuredBodyHeight, 60)
         return min(raw, maxBodyHeight)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-
-            HairlineDivider(color: theme.divider)
 
             // 始终保持单一 ScrollView 视图树 + 实时测量真实内容高度，
             // 配合顶部锚定的窗口尺寸更新，展开与收起绝不出现上方透明空白
@@ -93,8 +94,6 @@ struct MenuBarPopoverView: View {
                 }
             }
 
-            HairlineDivider(color: theme.divider)
-
             footerBar
         }
         .frame(width: 332, height: clampedBodyHeight + chromeHeight, alignment: .top)
@@ -113,12 +112,12 @@ struct MenuBarPopoverView: View {
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { clock.now = $0 }
         .onAppear {
             clock.now = Date()
-            store.refreshIfStale(maxAgeSeconds: 20)
+            if store.autoStart { store.refreshIfStale(maxAgeSeconds: 20) }
         }
     }
 
     private var popoverContent: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 9) {
             if let banner = store.statusBannerMessage {
                 statusBanner(banner)
             }
@@ -141,25 +140,42 @@ struct MenuBarPopoverView: View {
                 } else if store.setupSnapshots.isEmpty {
                     quickOnboardingCard
                 } else {
-                    ForEach(store.setupSnapshots) { card($0) }
+                    cards(store.setupSnapshots)
                 }
             } else {
-                ForEach(store.activeSnapshots) { card($0) }
+                cards(store.activeSnapshots)
                 if !store.setupSnapshots.isEmpty {
                     setupDrawerToggle
                     if store.isSetupDrawerExpanded {
-                        ForEach(store.setupSnapshots) { card($0) }
+                        cards(store.setupSnapshots)
                     }
                 }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 10)
+    }
+
+    @ViewBuilder
+    private func cards(_ snapshots: [AgentQuotaSnapshot]) -> some View {
+        switch store.config.panelLayout {
+        case .dualColumn:
+            ForEach(snapshots) { card($0) }
+        case .compactList:
+            VStack(spacing: 0) {
+                ForEach(snapshots) { snapshot in
+                    if snapshot.id != snapshots.first?.id {
+                        HairlineDivider(color: theme.divider).padding(.horizontal, 14)
+                    }
+                    card(snapshot)
+                }
+            }
+            .background(PanelSurface(theme: theme))
+        }
     }
 
     private func card(_ snapshot: AgentQuotaSnapshot) -> some View {
         AgentQuotaCardView(snapshot: snapshot, showUsed: store.config.showUsedInsteadOfRemaining,
-                           theme: theme, onAction: handleSetupAction,
+                           theme: theme, onAction: handleSetupAction, layout: store.config.panelLayout,
                            now: max(clock.now, Date()), interval: store.config.refreshIntervalMinutes,
                            busy: store.refreshingIDs.contains(snapshot.id), checkedAt: store.checkedAt[snapshot.id],
                            refresh: { Task { await store.refreshOne(snapshot.id) } })
@@ -194,58 +210,92 @@ struct MenuBarPopoverView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - 极简原生顶栏（原型同款仪表盘图标 + 刷新 + 设置，无主题切换按钮）
+    // MARK: - 面板操作
 
     private var headerBar: some View {
-        HStack(spacing: 6) {
-            HStack(spacing: 6) {
-                MinimalGaugeIcon(size: 14, lineWidth: 1.75)
-                    .foregroundStyle(theme.textPrimary.opacity(0.8))
-                Text("agentBar").fixedSize()
-                    .font(.system(size: 13, weight: .semibold))
-                    .tracking(-0.2)
-                    .foregroundStyle(theme.textPrimary)
+        HStack(spacing: 0) {
+            MinimalGaugeIcon(size: 18, lineWidth: 2.05)
+                .foregroundStyle(theme.textPrimary)
+                .accessibilityHidden(true)
+            Menu("agentBar") {
+                Button(tr("打开设置")) { openSettings() }
+                Divider()
+                Button(tr("退出")) { NSApp.terminate(nil) }
+                    .keyboardShortcut("q", modifiers: .command)
             }
+            .font(.system(size: 14.5, weight: .semibold))
+            .foregroundStyle(theme.textPrimary)
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .padding(.leading, 4)
+            .help("agentBar · " + tr("打开设置") + " / " + tr("退出"))
 
-            Spacer()
+            Spacer(minLength: 5)
+            displayModeSelector
+            HStack(spacing: 2) {
+                Button {
+                    Task { await store.refreshAll() }
+                } label: {
+                    RefreshGlyph(startedAt: store.refreshStartedAt)
+                }
+                .buttonStyle(RefreshButtonStyle(allHidden: store.allHidden))
+                .disabled(store.isRefreshing || store.allHidden)
+                .accessibilityLabel(refreshHelp)
+                .keyboardShortcut("r", modifiers: .command)
+                .help(refreshHelp)
 
-            Text(store.header(at: max(clock.now, Date())))
-                .lineLimit(1).minimumScaleFactor(0.82)
-                .font(.system(size: 11))
-                .foregroundStyle(theme.textMuted)
-                .padding(.trailing, 2)
-
-            Button {
-                Task { await store.refreshAll() }
-            } label: {
-                RefreshGlyph(startedAt: store.refreshStartedAt)
-                    .foregroundStyle(theme.textSecondary)
-                    .background(theme.cardElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                Button(action: openSettings) {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 14, weight: .medium))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr("打开设置"))
+                .keyboardShortcut(",", modifiers: .command)
+                .help(tr("打开设置"))
             }
-            .buttonStyle(RefreshButtonStyle(allHidden: store.allHidden))
-            .disabled(store.isRefreshing || store.allHidden)
-            .accessibilityLabel(refreshHelp)
-            .keyboardShortcut("r", modifiers: .command)
-            .help(refreshHelp)
-
-            Button {
-                SettingsWindowController.shared.open(store: store, initialTab: .providers)
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(theme.textSecondary)
-                    .frame(width: 22, height: 22)
-                    .background(theme.cardElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(tr("打开设置"))
-            .keyboardShortcut(",", modifiers: .command)
-            .help(tr("打开设置"))
+            .foregroundStyle(theme.textSecondary)
+            .padding(.leading, 9)
         }
-        .padding(.horizontal, 14)
-        .frame(height: 42)
+        .padding(.leading, 15)
+        .padding(.trailing, 12)
+        .frame(height: headerHeight)
+    }
+
+    private func openSettings() {
+        SettingsWindowController.shared.open(store: store, initialTab: .providers)
+    }
+
+    private var displayModeSelector: some View {
+        HStack(spacing: 0) {
+            ForEach([false, true], id: \.self) { used in
+                let selected = store.config.showUsedInsteadOfRemaining == used
+                Button {
+                    if store.config.showUsedInsteadOfRemaining != used { store.toggleDisplayMode() }
+                } label: {
+                    Text(used ? tr("已用") : tr("剩余"))
+                        .lineLimit(1).minimumScaleFactor(0.84)
+                        .font(.system(size: 11.5, weight: selected ? .medium : .regular))
+                        .foregroundStyle(selected ? theme.textPrimary : theme.textSecondary)
+                        .padding(.horizontal, 7)
+                        .frame(minWidth: 41, minHeight: 21)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(theme.panelSelection)
+                                    .shadow(color: .black.opacity(0.11), radius: 1.5, y: 0.5)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.panelSegment))
+        .help(tr("点击切换「剩余百分比」或「已用百分比」"))
     }
 
     private var refreshHelp: String {
@@ -415,43 +465,27 @@ struct MenuBarPopoverView: View {
     // MARK: - 极简底栏
 
     private var footerBar: some View {
-        HStack(spacing: 8) {
+        let status = store.header(at: max(clock.now, Date()))
+        return HStack(spacing: 5) {
+            Image(systemName: "clock").font(.system(size: 10.5)).accessibilityHidden(true)
+            Text(status).font(.system(size: 11.5)).lineLimit(1).minimumScaleFactor(0.84).help(status)
+            Spacer(minLength: 3)
             Button {
-                store.toggleDisplayMode()
-            } label: {
-                Text(store.config.showUsedInsteadOfRemaining ? tr("显示：已用") : tr("显示：剩余"))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(theme.textSecondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3.5)
-                    .background(theme.cardElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .help(tr("点击切换「剩余百分比」或「已用百分比」"))
-
-            Spacer()
-
-            Button(tr("+ 导入平台")) {
                 SettingsWindowController.shared.open(store: store, initialTab: .extensions)
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
+                    Text(tr("添加平台")).font(.system(size: 11.5, weight: .medium))
+                }
+                .frame(minHeight: 26)
+                .contentShape(Rectangle())
             }
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(theme.textSecondary)
-            .buttonStyle(.plain)
-
-            Text("·")
-                .foregroundStyle(theme.textMuted)
-
-            Button(tr("退出")) {
-                NSApp.terminate(nil)
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(theme.textMuted)
+            .fixedSize()
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 14)
-        .lineLimit(1).minimumScaleFactor(0.85)
-        .frame(height: 36)
+        .foregroundStyle(theme.textSecondary)
+        .padding(.horizontal, 18)
+        .frame(height: footerHeight)
     }
 
     private func handleSetupAction(_ action: SetupAction) {
@@ -476,6 +510,7 @@ struct AgentQuotaCardView: View {
     let showUsed: Bool
     let theme: ThemePalette
     let onAction: (SetupAction) -> Void
+    var layout: PanelLayout = .dualColumn
     var now = Date()
     var interval = 3
     var busy = false
@@ -491,53 +526,83 @@ struct AgentQuotaCardView: View {
         if busy { return tr("刷新中 · {0}", age) }
         if snapshot.unverified { return tr("本机记录 · {0}", age) }
         if snapshot.stale(at: now, interval: interval) { return tr("上次 · {0}", age) }
-        if snapshot.id == "antigravity", snapshot.windows.count > snapshot.panelWindows.count { return tr("更多模型") }
-        return snapshot.panelBadge
+        return snapshot.panelSummary
+    }
+
+    private var title: some View {
+        Button { detail.visible.toggle() } label: {
+            HStack(spacing: 7) {
+                ProviderMark(snapshot: snapshot, theme: theme)
+                Text(snapshot.shortPanelName)
+                    .font(.system(size: 14, weight: .semibold))
+                    .tracking(-0.15)
+                    .foregroundStyle(theme.textPrimary)
+                    .lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 3)
+                Text(badge)
+                    .lineLimit(1).minimumScaleFactor(0.84)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(theme.panelMuted)
+                    .frame(maxWidth: 150, alignment: .trailing)
+                    .help(badge)
+                chevron
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(tr("查看额度来源与同步状态"))
+        .help([snapshot.panelName, tr(snapshot.sourceLabel), QuotaTimeFormatter.absolute(snapshot.updatedAt),
+               snapshot.explanation.map { tr($0) }].compactMap { $0 }.joined(separator: " · "))
+        .popover(isPresented: $detail.visible) {
+            QuotaDetails(snapshot: snapshot, checkedAt: checkedAt, showUsed: showUsed, busy: busy,
+                         interval: interval, refresh: refresh)
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 9.5, weight: .semibold))
+            .foregroundStyle(theme.panelChevron)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var supplementalHint: some View {
+        if let low = snapshot.supplementalWarning(at: now, interval: interval),
+           let warning = low.warningText(at: now) {
+            if layout == .dualColumn { HairlineDivider(color: theme.divider).padding(.top, 12) }
+            Button { detail.visible = true } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 12)).foregroundStyle(theme.panelWarning)
+                        .accessibilityHidden(true)
+                    Text(warning.name).font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(theme.textSecondary)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                    Spacer(minLength: 1)
+                    Text(warning.value).font(.system(size: 11.5, weight: .medium))
+                        .monospacedDigit().foregroundStyle(theme.panelWarning)
+                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.trailing)
+                        .layoutPriority(1)
+                    chevron
+                }
+                .padding(.top, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(tr("查看额度来源与同步状态"))
+            .help(warning.name + " · " + warning.value)
+        }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 7) {
-                Circle()
-                    .fill(snapshot.accentColor)
-                    .frame(width: 7.5, height: 7.5)
-
-                Text(snapshot.panelName).minimumScaleFactor(0.86)
-                    .font(.system(size: 13, weight: .semibold))
-                    .tracking(-0.15)
-                    .foregroundStyle(theme.textPrimary)
-                    .lineLimit(1)
-
-                Spacer()
-
-                Button { detail.visible.toggle() } label: {
-                    HStack(spacing: 3) {
-                        Text(badge).lineLimit(1).minimumScaleFactor(0.81)
-                        Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
-                    }
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(theme.textMuted)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2.5)
-                    .background(theme.cardElevated)
-                    .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(tr("查看额度来源与同步状态"))
-                .help([tr(snapshot.sourceLabel), QuotaTimeFormatter.absolute(snapshot.updatedAt), snapshot.explanation.map { tr($0) }].compactMap { $0 }.joined(separator: " · "))
-                .popover(isPresented: $detail.visible) {
-                    QuotaDetails(snapshot: snapshot, checkedAt: checkedAt, showUsed: showUsed, busy: busy, refresh: refresh)
-                }
-            }
-
+        VStack(alignment: .leading, spacing: 8) {
+            title
             switch snapshot.status {
             case .active:
-                VStack(spacing: 11) {
-                    ForEach(snapshot.panelWindows) { window in
-                        QuotaWindowRowView(window: window, showUsed: showUsed, theme: theme, now: now,
-                                           muted: snapshot.stale(at: now, interval: interval),
-                                           translateContent: snapshot.usesBuiltInLabels)
-                    }
+                VStack(spacing: 0) {
+                    PanelReadingsView(snapshot: snapshot, layout: layout, theme: theme,
+                                      showUsed: showUsed, muted: snapshot.requiresLogin || snapshot.stale(at: now, interval: interval), now: now)
+                    supplementalHint
                 }
                 if let issue = snapshot.issue {
                     if snapshot.requiresLogin {
@@ -579,14 +644,13 @@ struct AgentQuotaCardView: View {
                 recovery(message, hasReading: false)
             }
         }
-        .padding(13)
-        .background(theme.card)
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(cardBorderColor, lineWidth: 0.5)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: theme.cardShadowColor, radius: 3.5, x: 0, y: 1.5)
+        .padding(.vertical, 13)
+        .padding(.horizontal, layout == .compactList ? 14 : 15)
+        .background {
+            if layout == .dualColumn {
+                PanelSurface(theme: theme, hasError: hasError)
+            }
+        }
     }
 
     private func recovery(_ message: String, hasReading: Bool) -> some View {
@@ -612,13 +676,9 @@ struct AgentQuotaCardView: View {
         }
     }
 
-    private var cardBorderColor: Color {
-        switch snapshot.status {
-        case .error:
-            return theme.healthColor(for: .critical).opacity(0.32)
-        default:
-            return theme.border
-        }
+    private var hasError: Bool {
+        if case .error = snapshot.status { return true }
+        return false
     }
 
     private func actionTitle(for action: SetupAction) -> String {
@@ -631,69 +691,6 @@ struct AgentQuotaCardView: View {
             return tr("密钥与代理")
         case .openSettings:
             return tr("前往设置配置")
-        }
-    }
-}
-
-struct QuotaWindowRowView: View {
-    let window: QuotaWindow
-    let showUsed: Bool
-    let theme: ThemePalette
-    var now = Date()
-    var muted = false
-    var translateContent = true
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5.5) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(translateContent ? tr(window.label) : window.label)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .font(.system(size: 12))
-                    .foregroundStyle(theme.textSecondary)
-
-                Spacer()
-
-                Text(window.formattedPrimaryValue(showUsed: showUsed, now: now))
-                    .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(muted || window.expired(at: now) ? theme.textMuted : theme.healthText(for: window.health))
-            }
-
-            if !window.isUnlimited {
-                GeometryReader { geo in
-                    let progress = window.expired(at: now) ? 0.0 : min(max(window.barProgress(showUsed: showUsed), 0), 1)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(theme.track).frame(height: 6)
-                        Capsule()
-                            .fill(muted ? theme.textMuted : theme.healthColor(for: window.health))
-                            .frame(width: max(progress > 0 ? 6 : 0, geo.size.width * progress), height: 6)
-                    }
-                }
-                .frame(height: 6)
-
-                if let metaLine = metadataLine {
-                    Text(metaLine)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(theme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .help(window.resetsAt.map { tr("{0} 重置", QuotaTimeFormatter.absolute($0)) } ?? metaLine)
-                }
-            }
-        }
-    }
-
-    private var metadataLine: String? {
-        let reset = QuotaTimeFormatter.resetDescription(for: window.resetsAt, now: now, windowLabel: window.label)
-        let detail = window.detail.map { translateContent ? tr($0) : $0 }
-        switch (reset, detail) {
-        case let (r?, d?) where !d.isEmpty:
-            return "\(r) · \(d)"
-        case let (r?, _):
-            return r
-        case let (_, d?) where !d.isEmpty:
-            return d
-        default:
-            return nil
         }
     }
 }

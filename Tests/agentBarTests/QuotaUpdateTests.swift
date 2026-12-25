@@ -491,7 +491,7 @@ func unlimitedCreditsLabel() {
     #expect(row.formattedPrimaryValue(showUsed: false) == "无限额度")
 }
 
-@Test("反重力详情展示附加模型，主卡和低额度提醒只看主模型")
+@Test("反重力详情展示附加模型，主读数与系统通知只看主模型")
 func supplementaryAntigravity() throws {
     let json = """
     {"groups":[

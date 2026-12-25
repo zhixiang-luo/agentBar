@@ -13,10 +13,10 @@
   Veja quanto resta das suas cotas de programação com IA e quando elas serão renovadas, na barra de menus do macOS ou na bandeja do Windows.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">Baixar guias offline e todas as capturas de tela · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Baixar guias offline e todas as capturas de tela · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Download e instalação
@@ -24,9 +24,9 @@
 | Sistema | Download | Instalação |
 | --- | --- | --- |
 | Windows 10 / 11, versão portátil de prévia | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Escolha x64 para a maioria dos computadores Intel ou AMD e ARM64 para computadores Arm. Extraia o ZIP para uma pasta fixa e execute `agentBar.exe`. |
-| macOS 14 ou posterior com Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Abra o DMG ou extraia o ZIP e arraste `agentBar.app` para Aplicativos. |
+| macOS 14 ou posterior com Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Abra o DMG ou extraia o ZIP e arraste `agentBar.app` para Aplicativos. |
 
-Confira o arquivo baixado com [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). O aplicativo para Windows não tem assinatura digital. A versão para Mac tem assinatura local e não passou pela notarização da Apple. Encerre a versão antiga antes de atualizar.
+Confira o arquivo baixado com [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). O aplicativo para Windows não tem assinatura digital. A versão para Mac tem assinatura local e não passou pela notarização da Apple. Encerre a versão antiga antes de atualizar.
 
 ## Mudar para português
 
@@ -58,9 +58,18 @@ Inclua as ferramentas no `PATH`. Se já existir outro comando na barra de status
 
 ## Barra de menus do macOS
 
-Um ícone na barra de menus, sem ocupar o Dock. Codex, Claude Code e Antigravity vêm ativados. O controle no canto inferior esquerdo alterna entre o percentual usado e o restante. A barra fica vermelha quando restam 20% ou menos.
+<p align="center">
+  <a href="../../assets/macos/layouts-pt-BR.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-pt-BR.png" width="762" alt="Duas colunas e lista compacta com dados de exemplo" /></a>
+</p>
 
-- Clique no símbolo do serviço para consultar a origem, a hora da leitura e a última verificação ou atualizar apenas esse serviço. Se a conexão falhar, a leitura anterior fica cinza até expirar.
+[Ajustes de layout](../../assets/macos/settings-pt-BR.png) · [Cartões no modo escuro](../../assets/macos/dual-dark-pt-BR.png) · [Lista no modo claro](../../assets/macos/compact-pt-BR.png)
+
+Por padrão, **Duas colunas** mostra as cotas de curto prazo e semanais lado a lado. Para ver mais serviços, clique na engrenagem e selecione **Serviços → Geral → Layout do painel → Lista compacta**. A mudança é imediata e fica salva após reiniciar. As capturas usam dados de exemplo.
+
+Um ícone na barra de menus, sem ocupar o Dock. Codex, Claude Code e Antigravity vêm ativados. Use o seletor no topo para alternar entre uso e saldo restante. A barra fica vermelha quando restam 20% ou menos. Para sair, abra o menu agentBar no canto superior esquerdo.
+
+- Clique no nome do serviço para consultar a origem, a hora da leitura e a última verificação ou atualizar apenas esse serviço. Se a conexão falhar, a leitura anterior fica cinza até expirar.
+- Se restarem 20% ou menos de alguma cota adicional válida, o painel destaca a de menor percentual restante. Clique no aviso para ver os detalhes. Não há notificações extras do sistema.
 - Nos ajustes, altere a ordem dos serviços, oculte os que não foram detectados e escolha o tema claro, escuro ou do sistema. Para abrir ao iniciar a sessão, adicione o app aos itens de início do macOS.
 - Os alertas vêm desativados. Quando ativados, cada cota com horário de renovação conhecido gera no máximo um alerta por período. Saldos em dinheiro e leituras antigas ou não verificadas ficam de fora.
 
@@ -84,7 +93,7 @@ Use `brew install --cask antigravity-cli` para instalar ou `brew upgrade --cask 
 
 A tela de uso reúne sessões e arquivos do Codex e registros de projetos do Claude Code. Por padrão, mostra os últimos sete dias. Também é possível escolher hoje ou os últimos 30 dias. Clique em uma barra para ver um dia e clique de novo para voltar ao período inteiro. Expanda o serviço para ver os modelos. Os tokens em cache já fazem parte da entrada e são contados uma única vez. Contas locais podem ser somadas e a atividade de outros dispositivos pode ficar de fora, causando diferenças em relação à fatura. Ao desativar a contagem, o índice em memória é apagado e as consultas de cotas continuam.
 
-[Temas](../../assets/ui-preview.png) · [Uso](../../assets/usage-light.png) · [Modelos](../../assets/usage-dark.png) · [Protótipo offline](../../docs/prototype.html)
+[Uso](../../assets/usage-light.png)
 
 ## Diagnóstico e compilação
 

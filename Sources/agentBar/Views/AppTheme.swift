@@ -50,7 +50,7 @@ struct ThemePalette {
 
     /// 面板底色（与 NSVisualEffectView 配合，浅色通透亮白，深色沉静通透）
     var canvasTint: Color {
-        isDark ? Color(hex: "#1C1F26").opacity(0.76) : Color(hex: "#F5F6FA").opacity(0.84)
+        isDark ? Color(hex: "#17191F").opacity(0.91) : Color(hex: "#F5F6FA").opacity(0.91)
     }
 
     /// 设置窗口纯色底板（类似 macOS 系统设置）

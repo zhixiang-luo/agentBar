@@ -1,13 +1,18 @@
 import SwiftUI
 
 struct QuotaDetails: View {
+    @Environment(\.colorScheme) private var colorScheme
     let snapshot: AgentQuotaSnapshot
     let checkedAt: Date?
     let showUsed: Bool
     let busy: Bool
+    var interval = 3
     let refresh: () -> Void
 
     var body: some View {
+        let now = Date()
+        let muted = snapshot.requiresLogin || snapshot.stale(at: now, interval: interval)
+        let theme = ThemePalette(colorScheme: colorScheme)
         VStack(alignment: .leading, spacing: 9) {
             Text(snapshot.panelName + " · " + snapshot.panelBadge).font(.headline)
             Text(tr(snapshot.sourceLabel)).foregroundStyle(.secondary)
@@ -26,11 +31,14 @@ struct QuotaDetails: View {
                         HStack {
                             Text(detailLabel(win)).fixedSize(horizontal: false, vertical: true)
                             Spacer()
-                            Text(win.formattedPrimaryValue(showUsed: showUsed)).monospacedDigit()
+                            let isLow = win.health == .critical && !win.isUnlimited
+                            Text(win.formattedPrimaryValue(showUsed: showUsed, now: now)).monospacedDigit()
+                                .foregroundStyle(muted || win.expired(at: now) ? theme.panelMuted :
+                                                 (isLow ? theme.panelWarning : Color.primary))
                                 .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
                         }
                         if let end = win.resetsAt {
-                            Text(win.expired() ? tr("已到重置时间，等待新读数") : tr("{0} 重置", QuotaTimeFormatter.absolute(end)))
+                            Text(win.expired(at: now) ? tr("已到重置时间，等待新读数") : tr("{0} 重置", QuotaTimeFormatter.absolute(end)))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -48,8 +56,8 @@ struct QuotaDetails: View {
 
     private func detailLabel(_ win: QuotaWindow) -> String {
         guard snapshot.usesBuiltInLabels else { return win.label }
-        if win.id.hasPrefix("agy-main-"), !win.label.contains(" · "), snapshot.windows.count > snapshot.panelWindows.count {
-            return "Gemini · " + tr(win.label)
+        if let group = win.modelGroup, !win.label.contains(" · ") {
+            return tr(group) + " · " + tr(win.label)
         }
         return tr(win.label)
     }

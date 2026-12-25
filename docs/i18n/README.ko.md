@@ -13,10 +13,10 @@
   macOS 메뉴 막대와 Windows 시스템 트레이에서 AI 코딩 도구의 남은 한도와 초기화 시각을 확인하세요.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">오프라인 설명서 및 전체 화면 캡처 다운로드 · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">오프라인 설명서 및 전체 화면 캡처 다운로드 · ZIP</a></p>
 <!-- /offline-link -->
 
 ## 다운로드 및 설치
@@ -24,9 +24,9 @@
 | 운영 체제 | 다운로드 | 설치 방법 |
 | --- | --- | --- |
 | Windows 10 / 11 포터블 미리 보기 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | 대부분의 Intel·AMD PC는 x64, Arm PC는 ARM64를 선택하세요. 고정된 폴더에 압축을 풀고 `agentBar.exe`를 실행하세요. |
-| macOS 14 이상, Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | DMG를 열거나 ZIP을 푼 다음 `agentBar.app`을 응용 프로그램 폴더로 옮겨 실행하세요. |
+| macOS 14 이상, Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | DMG를 열거나 ZIP을 푼 다음 `agentBar.app`을 응용 프로그램 폴더로 옮겨 실행하세요. |
 
-파일 확인에는 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt)를 사용하세요. Windows 버전은 서명되지 않았습니다. Mac 버전에는 로컬 서명이 적용됐으며 Apple 공증은 받지 않았습니다. 업데이트 전에 이전 버전을 종료하세요.
+파일 확인에는 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt)를 사용하세요. Windows 버전은 서명되지 않았습니다. Mac 버전에는 로컬 서명이 적용됐으며 Apple 공증은 받지 않았습니다. 업데이트 전에 이전 버전을 종료하세요.
 
 ## 한국어 설정
 
@@ -58,9 +58,18 @@
 
 ## macOS 메뉴 막대
 
-Dock에 아이콘을 추가하지 않고 메뉴 막대의 아이콘 하나로 동작합니다. 기본으로 Codex, Claude Code, Antigravity가 활성화됩니다. 왼쪽 아래에서 사용률과 잔여율을 전환할 수 있습니다. 남은 한도가 20% 이하면 빨간색으로 표시됩니다.
+<p align="center">
+  <a href="../../assets/macos/layouts-ko.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-ko.png" width="762" alt="예시 데이터로 본 두 열 카드와 간결한 목록" /></a>
+</p>
 
-- 서비스 배지를 누르면 출처와 수집 시각, 마지막 확인 시각이 표시되며 해당 서비스만 갱신할 수 있습니다. 연결에 실패하면 이전 값은 회색이 되고, 초기화 시각이 지나면 새 데이터를 기다립니다.
+[레이아웃 설정](../../assets/macos/settings-ko.png) · [어두운 모드 카드](../../assets/macos/dual-dark-ko.png) · [밝은 모드 목록](../../assets/macos/compact-ko.png)
+
+기본 **두 열 카드**는 단기 한도와 주간 한도를 나란히 보여 줍니다. 더 많은 서비스를 한눈에 보려면 톱니바퀴를 누르고 **서비스 → 일반 → 패널 레이아웃 → 간결한 목록**을 선택하세요. 변경 사항은 즉시 적용되며 앱을 다시 열어도 유지됩니다. 화면의 수치는 예시입니다.
+
+Dock에 아이콘을 추가하지 않고 메뉴 막대의 아이콘 하나로 동작합니다. 기본으로 Codex, Claude Code, Antigravity가 활성화됩니다. 상단에서 사용률과 잔여율을 전환하세요. 남은 한도가 20% 이하면 빨간색으로 표시됩니다. 왼쪽 위 agentBar 메뉴에서 종료할 수 있습니다.
+
+- 서비스 이름를 누르면 출처와 수집 시각, 마지막 확인 시각이 표시되며 해당 서비스만 갱신할 수 있습니다. 연결에 실패하면 이전 값은 회색이 되고, 초기화 시각이 지나면 새 데이터를 기다립니다.
+- 추가 한도 중 남은 비율이 20% 이하인 항목이 있으면 유효한 값 중 가장 낮은 값만 강조합니다. 누르면 세부 정보가 열립니다. 시스템 알림은 추가로 보내지 않습니다.
 - 설정에서 서비스 순서와 숨김 여부를 바꾸고 밝게, 어둡게, 시스템 설정 중 하나를 선택할 수 있습니다. 자동 시작하려면 macOS 로그인 항목에 추가하세요.
 - 잔여량 알림은 기본적으로 꺼져 있습니다. 켜면 초기화 시각을 알 수 있는 한도에 대해 주기당 한 번만 알립니다. 오래된 값과 금액 잔액은 제외합니다.
 
@@ -84,7 +93,7 @@ Dock에 아이콘을 추가하지 않고 메뉴 막대의 아이콘 하나로 �
 
 사용량 화면은 Codex 세션과 보관 기록, Claude Code 프로젝트 로그를 집계합니다. 기본값은 최근 7일이며 오늘이나 최근 30일을 선택할 수도 있습니다. 막대를 누르면 하루만 표시되고 다시 누르면 전체 기간으로 돌아갑니다. 서비스를 펼치면 모델별 내역을 볼 수 있습니다. 캐시 토큰은 입력에 포함되어 한 번만 집계됩니다. 여러 계정이 합산되거나 다른 기기의 활동이 빠질 수 있어 실제 청구 내역과 다를 수 있습니다. 집계를 끄면 메모리 색인이 사라지고 한도 조회는 계속됩니다.
 
-[밝은 모드와 어두운 모드](../../assets/ui-preview.png) · [사용량](../../assets/usage-light.png) · [모델별 내역](../../assets/usage-dark.png) · [오프라인 데모](../../docs/prototype.html)
+[사용량](../../assets/usage-light.png)
 
 ## 진단 및 빌드
 

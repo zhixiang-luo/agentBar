@@ -13,10 +13,10 @@
   Consulta cuánto te queda de tus cuotas de programación con IA y cuándo se renuevan desde la barra de menús de macOS o la bandeja de Windows.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">Descargar las guías sin conexión y todas las capturas · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Descargar las guías sin conexión y todas las capturas · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Descarga e instalación
@@ -24,9 +24,9 @@
 | Sistema | Descarga | Instalación |
 | --- | --- | --- |
 | Windows 10 / 11, versión portátil preliminar | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Elige x64 para la mayoría de los equipos Intel o AMD y ARM64 para equipos con Arm. Descomprime el ZIP en una carpeta fija y ejecuta `agentBar.exe`. |
-| macOS 14 o posterior con Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Abre el DMG o descomprime el ZIP y arrastra `agentBar.app` a Aplicaciones. |
+| macOS 14 o posterior con Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Abre el DMG o descomprime el ZIP y arrastra `agentBar.app` a Aplicaciones. |
 
-Verifica la descarga con [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). La aplicación de Windows se distribuye sin firma. La de macOS tiene una firma local y carece de certificación de Apple. Cierra la versión anterior antes de actualizar.
+Verifica la descarga con [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). La aplicación de Windows se distribuye sin firma. La de macOS tiene una firma local y carece de certificación de Apple. Cierra la versión anterior antes de actualizar.
 
 ## Cambiar el idioma
 
@@ -58,9 +58,18 @@ Incluye las herramientas en `PATH`. Si ya existe otro comando de barra de estado
 
 ## Barra de menús de macOS
 
-Un solo icono en la barra de menús, sin ocupar espacio en el Dock. Codex, Claude Code y Antigravity vienen activados. El control inferior izquierdo cambia entre consumo y saldo disponible. La barra se vuelve roja si queda un 20 % o menos.
+<p align="center">
+  <a href="../../assets/macos/layouts-es.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-es.png" width="762" alt="Dos columnas y lista compacta con datos de ejemplo" /></a>
+</p>
 
-- Pulsa el distintivo del servicio para consultar el origen, la hora de lectura y la última comprobación o para actualizar solo ese servicio. Ante un fallo, la lectura anterior aparece en gris y, una vez caducada, se espera una nueva.
+[Ajustes de diseño](../../assets/macos/settings-es.png) · [Tarjetas en modo oscuro](../../assets/macos/dual-dark-es.png) · [Lista en modo claro](../../assets/macos/compact-es.png)
+
+Por defecto, **Dos columnas** muestra juntas las cuotas de corto plazo y semanales. Para ver más servicios a la vez, pulsa el engranaje y elige **Servicios → General → Diseño del panel → Lista compacta**. El cambio se aplica al instante y se conserva al reiniciar. Las capturas usan datos de ejemplo.
+
+Un solo icono en la barra de menús, sin ocupar espacio en el Dock. Codex, Claude Code y Antigravity vienen activados. Arriba puedes alternar entre el uso y el porcentaje restante. La barra se vuelve roja si queda un 20 % o menos. Para salir, abre el menú agentBar arriba a la izquierda.
+
+- Pulsa el nombre del servicio para consultar el origen, la hora de lectura y la última comprobación o para actualizar solo ese servicio. Ante un fallo, la lectura anterior aparece en gris y, una vez caducada, se espera una nueva.
+- Si queda un 20 % o menos de alguna cuota adicional vigente, se destaca la de menor porcentaje disponible. Pulsa el aviso para ver los detalles. No se envían notificaciones adicionales del sistema.
 - En los ajustes puedes ordenar y ocultar servicios y elegir entre tema claro, oscuro o del sistema. Añade la aplicación a los ítems de inicio de macOS para abrirla al iniciar sesión.
 - Las alertas están desactivadas al principio. Si las activas, se envía como máximo una por período con fecha de renovación conocida. Se excluyen saldos monetarios y lecturas antiguas o sin verificar.
 
@@ -84,7 +93,7 @@ Instala la CLI con `brew install --cask antigravity-cli` o actualízala con `bre
 
 La vista de uso suma sesiones y archivos de Codex y registros de proyectos de Claude Code. Muestra los últimos siete días por defecto. También puedes elegir hoy o los últimos 30 días. Pulsa una barra para ver un día y vuelve a pulsarla para regresar. Expande el servicio para consultar los modelos. Los tokens en caché ya se incluyen en la entrada y se cuentan una sola vez. Pueden mezclarse cuentas locales y faltar otros dispositivos, por lo que los totales pueden diferir de la factura. Al desactivar el recuento se borra el índice en memoria y siguen las consultas de cuotas.
 
-[Temas](../../assets/ui-preview.png) · [Consumo](../../assets/usage-light.png) · [Modelos](../../assets/usage-dark.png) · [Prototipo sin conexión](../../docs/prototype.html)
+[Consumo](../../assets/usage-light.png)
 
 ## Diagnóstico y compilación
 

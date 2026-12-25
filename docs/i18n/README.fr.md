@@ -13,10 +13,10 @@
   Consultez vos quotas de programmation assistée par IA et leur prochaine réinitialisation depuis la barre des menus de macOS ou la zone de notification de Windows.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">Télécharger les guides hors ligne et toutes les captures · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Télécharger les guides hors ligne et toutes les captures · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Téléchargement et installation
@@ -24,9 +24,9 @@
 | Système | Téléchargement | Installation |
 | --- | --- | --- |
 | Windows 10 / 11, préversion portable | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Choisissez x64 pour la plupart des PC Intel ou AMD et ARM64 pour un PC Arm. Extrayez le ZIP dans un dossier permanent et lancez `agentBar.exe`. |
-| macOS 14 ou version ultérieure sur Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Ouvrez le DMG ou décompressez le ZIP, puis glissez `agentBar.app` dans Applications. |
+| macOS 14 ou version ultérieure sur Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Ouvrez le DMG ou décompressez le ZIP, puis glissez `agentBar.app` dans Applications. |
 
-Vérifiez le fichier avec [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). La version Windows est distribuée sans signature. La version Mac porte une signature locale et n’a pas été notariée par Apple. Quittez l’ancienne version avant toute mise à jour.
+Vérifiez le fichier avec [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). La version Windows est distribuée sans signature. La version Mac porte une signature locale et n’a pas été notariée par Apple. Quittez l’ancienne version avant toute mise à jour.
 
 ## Passer au français
 
@@ -58,9 +58,18 @@ Les outils doivent figurer dans le `PATH`. Si une commande de barre d’état ex
 
 ## Barre des menus de macOS
 
-Une seule icône dans la barre des menus, sans icône dans le Dock. Codex, Claude Code et Antigravity sont activés par défaut. Utilisez la commande en bas à gauche pour basculer entre le pourcentage utilisé et le pourcentage restant. La barre passe au rouge à 20 % restants ou moins.
+<p align="center">
+  <a href="../../assets/macos/layouts-fr.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/macos/layouts-fr.png" width="762" alt="Deux colonnes et liste compacte avec des données de démonstration" /></a>
+</p>
 
-- Cliquez sur le badge du service pour vérifier la source, l’heure de collecte et la dernière vérification, ou actualiser ce service seul. En cas d’échec, l’ancienne mesure grise reste visible jusqu’à son expiration.
+[Réglages de disposition](../../assets/macos/settings-fr.png) · [Cartes en mode sombre](../../assets/macos/dual-dark-fr.png) · [Liste en mode clair](../../assets/macos/compact-fr.png)
+
+Par défaut, **Deux colonnes** affiche côte à côte les quotas à court terme et les quotas hebdomadaires. Pour voir plus de services, cliquez sur la roue dentée puis sur **Services → Général → Disposition du panneau → Liste compacte**. Le réglage prend effet immédiatement et reste actif après redémarrage. Les captures utilisent des données de démonstration.
+
+Une seule icône dans la barre des menus, sans icône dans le Dock. Codex, Claude Code et Antigravity sont activés par défaut. Utilisez le sélecteur en haut pour afficher la part utilisée ou restante. La barre passe au rouge à 20 % restants ou moins. Le menu agentBar en haut à gauche permet de quitter l’application.
+
+- Cliquez sur le nom du service pour vérifier la source, l’heure de collecte et la dernière vérification, ou actualiser ce service seul. En cas d’échec, l’ancienne mesure grise reste visible jusqu’à son expiration.
+- Si le solde d’un quota supplémentaire valide tombe à 20 % ou moins, le panneau indique celui dont le pourcentage restant est le plus faible. Cliquez dessus pour consulter le détail. Aucune notification système supplémentaire n’est envoyée.
 - Dans les réglages, réorganisez les services, masquez ceux qui ne sont pas détectés et choisissez le thème clair, sombre ou système. Pour un lancement automatique, ajoutez l’app aux éléments d’ouverture de macOS.
 - Les alertes sont désactivées par défaut. Une fois activées, elles sont limitées à une par période dont la date de réinitialisation est connue. Les soldes monétaires et les données anciennes ou non vérifiées sont exclus.
 
@@ -84,7 +93,7 @@ Utilisez `brew install --cask antigravity-cli` pour installer l’outil ou `brew
 
 La vue d’utilisation regroupe les sessions et archives Codex et les journaux des projets Claude Code. Les sept derniers jours sont affichés par défaut. Vous pouvez choisir la journée en cours ou les 30 derniers jours. Cliquez sur une barre pour isoler une journée, puis à nouveau pour revenir à la période entière. Développez un service pour voir les modèles. Les jetons en cache sont inclus une seule fois dans les entrées. Les comptes locaux peuvent être regroupés et l’activité d’autres appareils peut manquer, d’où des écarts possibles avec la facture. La désactivation efface l’index en mémoire et laisse les contrôles de quotas actifs.
 
-[Thèmes](../../assets/ui-preview.png) · [Utilisation](../../assets/usage-light.png) · [Modèles](../../assets/usage-dark.png) · [Prototype hors ligne](../../docs/prototype.html)
+[Utilisation](../../assets/usage-light.png)
 
 ## Diagnostic et compilation
 

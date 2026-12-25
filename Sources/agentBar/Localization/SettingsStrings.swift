@@ -2,6 +2,9 @@ enum SettingsStrings {
     // Each row follows the order en, ja, ko, es, fr, de, pt-BR, ru.
     static let rows: [String: [String]] = [
         // General and provider status
+        "面板布局": ["Panel layout", "パネルのレイアウト", "패널 레이아웃", "Diseño del panel", "Disposition du panneau", "Panel-Layout", "Layout do painel", "Вид панели"],
+        "双列卡片": ["Two-column cards", "2列カード", "두 열 카드", "Dos columnas", "Deux colonnes", "Zwei Spalten", "Duas colunas", "Две колонки"],
+        "紧凑列表": ["Compact list", "コンパクトリスト", "간결한 목록", "Lista compacta", "Liste compacte", "Kompakte Liste", "Lista compacta", "Компактный список"],
         "仅保存到本机，显示哪些平台可在「平台管理」勾选": ["Stored on this Mac. Choose what to show in Providers.", "このMacにのみ保存します。表示項目は「プロバイダ」で選べます。", "이 Mac에만 저장합니다. 서비스 목록에서 표시할 항목을 선택하세요.", "Se guarda en este Mac. Elige qué servicios mostrar en la lista.", "Enregistrement local. Choisissez les services à afficher dans la liste.", "Lokal gespeichert. Sichtbare Dienste in der Liste auswählen.", "Salvo neste Mac. Escolha na lista os serviços a exibir.", "Данные хранятся на этом Mac. Выберите видимые сервисы в списке."],
         "保存并刷新相关平台": ["Save and refresh affected providers", "保存して対象のサービスを更新", "저장 후 관련 서비스 새로 고침", "Guardar y actualizar", "Enregistrer et actualiser", "Speichern und aktualisieren", "Salvar e atualizar", "Сохранить и обновить"],
         "通用": ["General", "一般", "일반", "General", "Général", "Allgemein", "Geral", "Основные"],

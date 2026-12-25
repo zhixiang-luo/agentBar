@@ -1,6 +1,7 @@
 """Offline checks for the language picker, local images and release links."""
 
 from pathlib import Path
+import json
 import re
 import struct
 import sys
@@ -73,18 +74,33 @@ def main():
                           (ROOT / "Windows/language.go").read_text(encoding="utf-8"))
     if not languages or set(re.findall(r'"([^"]+)"', languages[1])) != set(PAGES):
         raise ValueError("Documentation and app languages differ")
+    mac_source = (ROOT / "Sources/agentBar/Localization/AppLanguage.swift").read_text(encoding="utf-8")
+    if set(re.findall(r'\w+ = "([\w-]+)"', mac_source.split("var id:", 1)[0])) != set(PAGES):
+        raise ValueError("Documentation and macOS languages differ")
+    mac = re.search(r'^VERSION="([\d.]+)"', (ROOT / "scripts/build-app.sh").read_text(), re.M)[1]
+    metadata = json.loads((ROOT / "Windows/winres.json").read_text(encoding="utf-8"))
+    win = metadata["RT_VERSION"]["#1"]["0000"]["info"]["0409"]["ProductVersion"]
+    builds = [(mac, "macos.dmg"), (mac, "macos.zip"), (win, "windows-arm64.zip"), (win, "windows-x64.zip")]
+    required = {f"{DOWNLOAD}v{version}/agentBar-v{version}-{suffix}" for version, suffix in builds}
+    required.update(f"{DOWNLOAD}v{version}/SHA256SUMS.txt" for version in (mac, win))
     images = set()
     shared = None
     for code, page in PAGES.items():
         targets, downloads = inspect_page(page)
         if shared is None:
             shared = downloads
-        if downloads != shared or len(downloads) != 7 or not any(
+        if downloads != shared or not required <= downloads or len(downloads - required) != 1 or not any(
                 url.endswith("-guides.zip") for url in downloads):
             raise ValueError(f"Check platform downloads and checksums in {page}")
         for prefix in ("tray", "tray-dark", "languages", "detail"):
             if ROOT / "assets/windows" / f"{prefix}-{code}.png" not in targets:
                 raise ValueError(f"Missing {prefix} link in {page}")
+        overview = "ui-preview.png" if code == "zh-Hans" else f"macos/layouts-{code}.png"
+        previews = [overview, f"macos/settings-{code}.png", f"macos/dual-dark-{code}.png",
+                    f"macos/compact-{code}.png"]
+        for name in previews:
+            if ROOT / "assets" / name not in targets:
+                raise ValueError(f"Missing macOS screenshot {name} in {page}")
         images.update(p for p in targets if p.suffix == ".png")
     targets, _ = inspect_page(ROOT / "Windows/README.md")
     images.update(p for p in targets if p.suffix == ".png")

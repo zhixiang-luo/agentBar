@@ -1,5 +1,17 @@
 import Foundation
 
+enum PanelLayout: String, Codable, CaseIterable {
+    case dualColumn
+    case compactList
+
+    var title: String {
+        switch self {
+        case .dualColumn: return tr("双列卡片")
+        case .compactList: return tr("紧凑列表")
+        }
+    }
+}
+
 struct AppConfig: Codable, Equatable {
     var enabledBuiltInIDs: [String]
     var providerOrder: [String]
@@ -8,6 +20,7 @@ struct AppConfig: Codable, Equatable {
     var refreshIntervalMinutes: Int
     var showUsedInsteadOfRemaining: Bool
     var appearanceMode: AppAppearanceMode
+    var panelLayout: PanelLayout = .dualColumn
     var language: AppLanguage = .simplifiedChinese
     var tokenUsageEnabled = true
     var lowQuotaAlerts = false
@@ -87,6 +100,7 @@ struct AppConfig: Codable, Equatable {
         self.refreshIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .refreshIntervalMinutes) ?? d.refreshIntervalMinutes
         self.showUsedInsteadOfRemaining = try c.decodeIfPresent(Bool.self, forKey: .showUsedInsteadOfRemaining) ?? d.showUsedInsteadOfRemaining
         self.appearanceMode = try c.decodeIfPresent(AppAppearanceMode.self, forKey: .appearanceMode) ?? d.appearanceMode
+        self.panelLayout = (try? c.decode(PanelLayout.self, forKey: .panelLayout)) ?? d.panelLayout
         self.language = (try? c.decode(AppLanguage.self, forKey: .language)) ?? .simplifiedChinese
         self.tokenUsageEnabled = try c.decodeIfPresent(Bool.self, forKey: .tokenUsageEnabled) ?? true
         self.lowQuotaAlerts = try c.decodeIfPresent(Bool.self, forKey: .lowQuotaAlerts) ?? false

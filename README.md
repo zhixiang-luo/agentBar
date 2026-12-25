@@ -13,10 +13,10 @@
   在 macOS 菜单栏或 Windows 系统托盘，一眼看清 AI 编程工具还剩多少额度、何时重置。
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">下载离线说明与全部截图 · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">下载离线说明与全部截图 · ZIP</a></p>
 <!-- /offline-link -->
 
 ## 下载与安装
@@ -24,9 +24,9 @@
 | 系统 | 下载 | 安装 |
 | --- | --- | --- |
 | Windows 10 / 11 便携预览版 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Intel、AMD 电脑通常选 x64，ARM 电脑选 ARM64。解压到固定目录，双击 `agentBar.exe`。 |
-| macOS 14 及以上，Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | 退出旧版，打开镜像或解压 ZIP，将 `agentBar.app` 拖入「应用程序」并打开。 |
+| macOS 14 及以上，Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | 退出旧版，打开镜像或解压 ZIP，将 `agentBar.app` 拖入「应用程序」并打开。 |
 
-核对下载文件可用 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt)。Windows 版未签名，macOS 包采用本地签名，未经 Apple 公证。升级前请先退出旧版。Windows 已接入 Claude Code 时请保持 EXE 路径不变。
+核对下载文件可用 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt)。Windows 版未签名，macOS 包采用本地签名，未经 Apple 公证。升级前请先退出旧版。Windows 已接入 Claude Code 时请保持 EXE 路径不变。
 
 ### 界面语言
 
@@ -60,21 +60,26 @@
 
 ## macOS 菜单栏
 
-![agentBar 浅色与深色界面预览](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/ui-preview.png)
+<p align="center">
+  <a href="assets/ui-preview.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/ui-preview.png" width="762" alt="双列卡片与紧凑列表，示例额度" /></a>
+</p>
 
-[查看仓库原图](./assets/ui-preview.png) · [离线交互原型](docs/prototype.html)（下载后用浏览器打开）
+[查看布局设置](assets/macos/settings-zh-Hans.png) · [深色双列卡片](assets/macos/dual-dark-zh-Hans.png) · [浅色紧凑列表](assets/macos/compact-zh-Hans.png)
 
-菜单栏只占一个图标，不占用 Dock。点击图标即可看到常用平台的额度和重置倒计时。内容区最高 520 pt，通常能容纳三张双窗口卡片，超出后滚动查看。
+默认使用**双列卡片**，短周期和周额度并排显示。想一次多看几个平台，点右上角齿轮 → **平台管理 → 通用 → 面板布局 → 紧凑列表**。切换立即生效，重启后保留。上图左侧是浅色双列，右侧是深色列表，使用演示数据。
 
-- **读懂进度条**　新配置默认显示已用百分比。点左下角「显示」切换已用或剩余。颜色始终按剩余比例判断，剩余不超过 20% 时显示红色。余额按金额和设定的参考满额显示。
-- **核对数据**　点平台徽标查看来源、采集时间、上次检查时间和附加额度，也可只刷新该平台。连接失败时旧读数变灰，已到重置时间的窗口显示「待同步」。
-- **调整布局**　在「设置 → 平台管理」开启自定义排序，拖动 `≡` 或用上下箭头微调。未检测到的平台可自动隐藏，待配置项可从底部展开。
-- **切换外观**　默认浅色，可在「平台管理」选择深色或跟随系统。需要登录时自动启动，可在 macOS「系统设置 → 通用 → 登录项与扩展」添加 `agentBar.app`。
-- **低额度提醒**　默认关闭。在「平台管理」开启并授权后，每个有明确重置时间的窗口在剩余不超过 20% 时每周期最多提醒一次。旧读数、已到期窗口、未经核对的本机日志和余额均跳过。
+菜单栏只占一个图标，不占用 Dock。面板可随内容增高，超过 520 pt 的内容可以滚动查看。
+
+- **读懂进度条**　点顶部「剩余 / 已用」切换百分比。升级保留原有选择，新配置默认显示已用。进度条按平台着色，剩余不超过 20% 时标红。余额按金额和参考满额显示，无限额度单独标明。
+- **查看详情**　点平台名称可查看数据来源、采集时间、上次检查时间和额外额度，也可只刷新该平台。网络异常时旧读数变灰，到期后显示「待同步」。
+- **关注附加额度**　反重力和 Codex 的附加额度若有可信读数剩余不超过 20%，面板会标出剩余比例最低的一项。点提示可查看详情，不会增加系统通知。
+- **调整平台顺序**　在「设置 → 平台管理」开启自定义排序，拖动 `≡` 或用上下箭头微调。未检测到的平台可自动隐藏，待配置项可从底部展开。
+- **外观与退出**　默认浅色，可在「平台管理」选择深色或跟随系统。点左上角的 agentBar 菜单可退出。需要登录时自动启动，可在 macOS「系统设置 → 通用 → 登录项与扩展」添加 `agentBar.app`。
+- **系统通知**　低额度通知默认关闭。在「平台管理」开启并授权后，每个有明确重置时间的主额度窗口在剩余不超过 20% 时每周期最多提醒一次。历史、已过期或未核实的读数和余额均跳过。
 
 ### 反重力额度
 
-使用官方 `agy usage --json` 查询，需 agy 1.5.22 或更新版本。主卡优先展示 Gemini，点「更多模型」查看套餐实际返回的其他模型组和各自的重置时间。
+使用官方 `agy usage --json` 查询，需 agy 1.5.22 或更新版本。主卡优先展示 Gemini，点「反重力」标题或额度提示，查看套餐实际返回的其他模型组和各自的重置时间。
 
 网络错误会自动重试。若显示「已暂停」，从卡片复制登录命令，在终端完成登录，再点该卡片上的「重试」。刷新全部会跳过已暂停的平台。Gemini API Key 登录无法提供此类账号额度。
 
@@ -93,7 +98,7 @@ macOS 新配置默认开启 Codex、Antigravity 和 Claude Code。可在「平�
 | Claude Code | 使用 2.1.80 及以上版本，在「平台管理」点「一键开启」。macOS 版会备份已有 `statusLine` 配置并链式调用原命令。下一次订阅会话提供数据后即可查看。 |
 | DeepSeek | 在「密钥与代理」填入 API Key，点「测试」查看官方余额，再点「保存并刷新相关平台」并开启该平台。测试不会保存草稿。 |
 | Cursor / OpenCode | 在「密钥与代理」配置 Cursor 团队管理密钥与参考预算，或填写输出标准额度 JSON 的 OpenCode 命令。 |
-| 硅基流动、Kimi、OpenRouter、自定义命令或 HTTP 接口 | 点「+ 导入平台」，选择模板并填写配置，点「立即测试采集」核对结果后保存。 |
+| 硅基流动、Kimi、OpenRouter、自定义命令或 HTTP 接口 | 点右下角「+ 添加平台」，选择模板并填写配置，点「立即测试采集」核对结果后保存。 |
 
 详见[平台接入与自定义扩展手册](docs/PROVIDER_GUIDE.md)。
 
@@ -135,4 +140,4 @@ cd agentBar
 
 macOS 设置和 API 密钥以 JSON 文件保存在 `~/.config/agentbar/`。请勿公开配置文件。用量统计在本机完成，额度请求发往相应服务或你配置的接口。自定义命令会在本机执行，请仅使用可信来源。
 
-项目采用 [MIT 许可证](LICENSE)。可查阅[系统架构](docs/ARCHITECTURE.md)、[测试与发布验收](docs/TESTING.md)、[贡献指南](CONTRIBUTING.md)和[更新日志](CHANGELOG.md)。
+项目采用 [MIT 许可证](LICENSE)。可查阅[系统架构](docs/ARCHITECTURE.md)、[测试与发布验收](docs/TESTING.md)、[贡献指南](CONTRIBUTING.md)和[更新日志](CHANGELOG.md)。[早期交互原型](docs/prototype.html)保留旧版设计，下载后可离线查看。
