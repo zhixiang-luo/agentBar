@@ -1,0 +1,99 @@
+"""Offline checks for the language picker, local images and release links."""
+
+from pathlib import Path
+import re
+import struct
+import sys
+from urllib.parse import unquote, urlsplit
+import zlib
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = "https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/"
+DOWNLOAD = "https://github.com/zhixiang-luo/agentBar/releases/download/"
+PAGES = {"zh-Hans": ROOT / "README.md", "en": ROOT / "README.en.md"}
+PAGES.update({p.stem.split(".")[-1]: p for p in (ROOT / "docs/i18n").glob("README.*.md")})
+
+
+def check_png(file):
+    """Check every chunk, including IDAT, without requiring an image library."""
+    data = file.read_bytes()
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError(f"Not a PNG: {file}")
+    cursor = 8
+    compressed = bytearray()
+    while cursor + 12 <= len(data):
+        length = struct.unpack_from(">I", data, cursor)[0]
+        end = cursor + 8 + length
+        chunk = data[cursor + 4:end]
+        if end + 4 > len(data) or zlib.crc32(chunk) != struct.unpack_from(">I", data, end)[0]:
+            raise ValueError(f"Corrupted PNG chunk: {file}")
+        if chunk[:4] == b"IDAT":
+            compressed.extend(chunk[4:])
+        if chunk[:4] == b"IEND":
+            if not compressed or not zlib.decompress(compressed):
+                raise ValueError(f"Empty PNG: {file}")
+            return
+        cursor = end + 4
+    raise ValueError(f"Truncated PNG: {file}")
+
+
+def inspect_page(file):
+    content = file.read_text(encoding="utf-8")
+    if any(key in content for key in ("[[", "-~.png", "\ufffd")):
+        raise ValueError(f"Unresolved template or invalid text in {file}")
+    targets = set()
+    downloads = set()
+    urls = re.findall(r'(?:href|src)="([^"]+)"', content)
+    urls.extend(re.findall(r'\]\(([^)\s]+)\)', content))
+    for url in urls:
+        if url.startswith(RAW):
+            path = ROOT / unquote(url[len(RAW):])
+        elif url.startswith(DOWNLOAD):
+            version, name = url[len(DOWNLOAD):].split("/", 1)
+            if name != "SHA256SUMS.txt" and not name.startswith("agentBar-" + version + "-"):
+                raise ValueError(f"Version mismatch: {url}")
+            downloads.add(url)
+            continue
+        elif urlsplit(url).scheme or url.startswith("#"):
+            continue
+        else:
+            path = file.parent / unquote(urlsplit(url).path)
+        path = path.resolve()
+        if not path.is_relative_to(ROOT) or not path.exists():
+            raise ValueError(f"Missing target in {file.name}: {url}")
+        targets.add(path)
+    missing = set(PAGES.values()) - {file} - targets
+    if missing:
+        raise ValueError(f"Incomplete language switcher in {file}: {missing}")
+    return targets, downloads
+
+
+def main():
+    languages = re.search(r'var languages = \[\]string\{([^}]+)\}',
+                          (ROOT / "Windows/language.go").read_text(encoding="utf-8"))
+    if not languages or set(re.findall(r'"([^"]+)"', languages[1])) != set(PAGES):
+        raise ValueError("Documentation and app languages differ")
+    images = set()
+    shared = None
+    for code, page in PAGES.items():
+        targets, downloads = inspect_page(page)
+        if shared is None:
+            shared = downloads
+        if downloads != shared or len(downloads) != 6:
+            raise ValueError(f"Check platform downloads and checksums in {page}")
+        for prefix in ("tray", "tray-dark", "languages", "detail"):
+            if ROOT / "assets/windows" / f"{prefix}-{code}.png" not in targets:
+                raise ValueError(f"Missing {prefix} link in {page}")
+        images.update(p for p in targets if p.suffix == ".png")
+    targets, _ = inspect_page(ROOT / "Windows/README.md")
+    images.update(p for p in targets if p.suffix == ".png")
+    for image in images:
+        check_png(image)
+    print(f"Checked {len(PAGES)} languages, {len(images)} PNGs and {len(shared)} shared download links.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, zlib.error) as error:
+        sys.exit(str(error))

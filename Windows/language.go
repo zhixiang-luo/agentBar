@@ -6,6 +6,41 @@ import "strings"
 var languages = []string{"zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "fr", "de", "pt-BR", "ru"}
 
 var trayStrings = map[string][10]string{
+	"models":  {"更多模型", "更多模型", "More models", "他のモデル", "추가 모델", "Más modelos", "Autres modèles", "Mehr Modelle", "Mais modelos", "Другие модели"},
+	"noReset": {"未提供重置时间", "未提供重設時間", "Reset time unavailable", "リセット時刻は不明です", "초기화 시간 없음", "Sin hora de reinicio", "Heure non précisée", "Kein Reset-Zeitpunkt", "Sem horário de renovação", "Время сброса неизвестно"},
+	"claudePlan": {
+		"需要支持额度查询的 Claude 订阅", "需要支援額度查詢的 Claude 訂閱", "Requires an eligible Claude subscription",
+		"利用枠に対応する Claude の契約が必要です", "한도를 제공하는 Claude 구독이 필요합니다", "Requiere una suscripción de Claude compatible",
+		"Nécessite un abonnement Claude compatible", "Erfordert ein unterstütztes Claude-Abo", "Requer uma assinatura compatível do Claude", "Нужна подходящая подписка Claude",
+	},
+	"claudeConnect": {
+		"确认接入后，agentBar 从 Claude Code 的 statusLine 读取额度。", "確認連接後，agentBar 會透過 Claude Code 的 statusLine 讀取額度。",
+		"Allow agentBar to read quota fields from Claude Code’s statusLine.", "Claude Code の statusLine から利用枠を読み取ることを許可します。",
+		"Claude Code의 statusLine에서 한도를 읽도록 허용하세요.", "Permite que agentBar lea las cuotas de statusLine de Claude Code.",
+		"Autorisez agentBar à lire les quotas via statusLine dans Claude Code.", "Erlaube agentBar, die Kontingente aus der statusLine von Claude Code zu lesen.",
+		"Permita que o agentBar leia as cotas da statusLine do Claude Code.", "Разрешите agentBar читать лимиты из statusLine в Claude Code.",
+	},
+	"claudeSession": {
+		"重启 Claude Code，登录订阅账号，完成一次对话。", "重新啟動 Claude Code，登入訂閱帳號並完成一次對話。",
+		"Restart Claude Code and complete one conversation with your subscription account.", "Claude Code を再起動し、契約中のアカウントで一度会話します。",
+		"Claude Code를 다시 시작하고 구독 계정으로 한 번 대화하세요.", "Reinicia Claude Code y completa una conversación con tu cuenta de suscripción.",
+		"Redémarrez Claude Code et échangez un message avec votre compte abonné.", "Starte Claude Code neu und führe mit deinem Abo-Konto eine Unterhaltung.",
+		"Reinicie o Claude Code e conclua uma conversa com sua conta de assinante.", "Перезапустите Claude Code и проведите один диалог с аккаунтом по подписке.",
+	},
+	"claudeRead": {
+		"收到读数后会自动显示。agentBar 不会替你发送消息。", "收到資料後會自動顯示。agentBar 不會代你傳送訊息。",
+		"Readings appear when supplied. agentBar never sends prompts for you.", "利用枠が届くと自動で表示します。agentBar からメッセージは送りません。",
+		"수신한 한도는 자동으로 표시됩니다. agentBar는 메시지를 보내지 않습니다.", "Las cuotas aparecen cuando están disponibles. agentBar no envía mensajes por ti.",
+		"Les quotas s’affichent dès réception. agentBar n’envoie aucun message pour vous.", "Die Werte erscheinen nach dem Empfang. agentBar sendet keine Prompts für dich.",
+		"As cotas aparecem assim que chegam. O agentBar não envia mensagens por você.", "Лимиты появятся после получения данных. agentBar не отправляет запросы от вашего имени.",
+	},
+	"balances":   {"剩余额度", "剩餘額度", "Quotas left", "残りの利用枠", "남은 한도", "Cuota restante", "Quotas restants", "Restkontingent", "Cotas restantes", "Остаток лимитов"},
+	"resume":     {"返回概览", "返回總覽", "Overview", "一覧に戻る", "개요로 돌아가기", "Resumen", "Vue d’ensemble", "Übersicht", "Visão geral", "Обзор"},
+	"retry":      {"重新获取", "重新取得", "Try again", "再試行", "다시 시도", "Reintentar", "Réessayer", "Erneut versuchen", "Tentar de novo", "Повторить"},
+	"hourMin":    {"%d 小时 %d 分后重置", "%d 小時 %d 分後重設", "Resets in %dh %dm", "%d 時間 %d 分後にリセット", "%d시간 %d분 후 초기화", "Reinicio en %d h %d min", "Dans %d h %d min", "Reset in %d Std. %d Min.", "Renova em %d h %d min", "Сброс через %d ч %d мин"},
+	"dayHour":    {"%d 天 %d 小时后重置", "%d 天 %d 小時後重設", "Resets in %dd %dh", "%d 日 %d 時間後にリセット", "%d일 %d시간 후 초기화", "Reinicio en %d d %d h", "Dans %d j %d h", "Reset in %d T. %d Std.", "Renova em %d d %d h", "Сброс через %d д %d ч"},
+	"minute":     {"%d 分钟后重置", "%d 分鐘後重設", "Resets in %d min", "%d 分後にリセット", "%d분 후 초기화", "Reinicio en %d min", "Dans %d min", "Reset in %d Min.", "Renova em %d min", "Сброс через %d мин"},
+	"cli":        {"请在终端中检查以下命令", "請在終端機中檢查以下指令", "Check this command in your terminal", "ターミナルで次のコマンドを確認", "터미널에서 이 명령을 확인하세요", "Comprueba el comando en la terminal", "Vérifiez cette commande dans le terminal", "Diesen Befehl im Terminal prüfen", "Confira este comando no terminal", "Проверьте команду в терминале"},
 	"menu":       {"打开菜单", "開啟選單", "Open menu", "メニューを開く", "메뉴 열기", "Abrir menú", "Ouvrir le menu", "Menü öffnen", "Abrir menu", "Открыть меню"},
 	"native":     {"简体中文", "繁體中文", "English", "日本語", "한국어", "Español", "Français", "Deutsch", "Português (Brasil)", "Русский"},
 	"language":   {"语言", "語言", "Language", "言語", "언어", "Idioma", "Langue", "Sprache", "Idioma", "Язык"},

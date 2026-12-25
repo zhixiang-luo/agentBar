@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"os"
 	"runtime"
 	"strings"
@@ -12,9 +11,6 @@ import (
 	"time"
 	"unsafe"
 )
-
-//go:embed tray.png
-var iconPNG []byte
 
 var (
 	user32      = syscall.NewLazyDLL("user32.dll")
@@ -28,20 +24,15 @@ var (
 )
 
 const (
-	wmTray       = 0x8001
-	wmReading    = 0x8002
-	wmTimer      = 0x113
-	wmDestroy    = 2
-	wmClose      = 0x10
-	menuRefresh  = 1
-	menuHook     = 2
-	menuExit     = 3
-	menuLanguage = 10
-	menuDetails  = 100
-	separator    = 0x800
-	disabled     = 0x3
-	checked      = 0x8
-	popup        = 0x10
+	wmTray    = 0x8001
+	wmReading = 0x8002
+	wmTimer   = 0x113
+	wmDestroy = 2
+	wmClose   = 0x10
+	separator = 0x800
+	disabled  = 0x3
+	checked   = 0x8
+	popup     = 0x10
 )
 
 type point struct{ X, Y int32 }
@@ -76,6 +67,9 @@ type iconData struct {
 	balloon             uintptr
 }
 type trayApp struct {
+	panelClass        uintptr
+	panel             *nativePanel
+	lastDismiss       time.Time
 	ctx               context.Context
 	icon              iconData
 	taskbar           uintptr
@@ -106,6 +100,7 @@ func (a *trayApp) notify(operation uintptr) bool {
 }
 
 func (a *trayApp) updateTip() {
+	defer a.drawPanel(nil)
 	lines := []string{"agentBar"}
 	for id, r := range a.readings {
 		if r.Status != "" {
@@ -133,8 +128,16 @@ func (a *trayApp) updateTip() {
 	}
 	if !a.visible {
 		lines[0] = translate(a.language, "menu") + "  ▾"
-		a.showFallback(strings.Join(lines, "\r\n"))
+		if a.panel != nil && !a.panel.fallback {
+			a.dismiss()
+		}
+		if a.openPanel(true) {
+			a.fallbackShown = true
+		} else {
+			a.showFallback(strings.Join(lines, "\r\n"))
+		}
 	} else if a.fallbackShown {
+		a.dismiss()
 		user32.NewProc("ShowWindow").Call(a.icon.window, 0)
 		a.fallbackShown = false
 	}
@@ -162,6 +165,10 @@ func (a *trayApp) showFallback(text string) {
 }
 
 func (a *trayApp) fallbackReady() bool {
+	if a.panel != nil && a.panel.fallback {
+		shown, _, _ := user32.NewProc("IsWindowVisible").Call(a.panel.hwnd)
+		return shown != 0 && len(a.panel.targets) > 0
+	}
 	shown, _, _ := user32.NewProc("IsWindowVisible").Call(a.fallback)
 	length, _, _ := user32.NewProc("GetWindowTextLengthW").Call(a.fallback)
 	return shown != 0 && length != 0
@@ -255,11 +262,15 @@ func (a *trayApp) buildMenu(installed bool) uintptr {
 }
 
 func (a *trayApp) dialog(body string, flags uintptr) uintptr {
-	answer, _, _ := user32.NewProc("MessageBoxW").Call(a.icon.window, uintptr(unsafe.Pointer(wide(body))), uintptr(unsafe.Pointer(wide("agentBar"))), flags)
+	owner := a.icon.window
+	if a.panel != nil {
+		owner = a.panel.hwnd
+	}
+	answer, _, _ := user32.NewProc("MessageBoxW").Call(owner, uintptr(unsafe.Pointer(wide(body))), uintptr(unsafe.Pointer(wide("agentBar"))), flags)
 	return answer
 }
 
-func (a *trayApp) show() {
+func (a *trayApp) showNative() {
 	if a.menuOpen {
 		return
 	}
@@ -278,6 +289,10 @@ func (a *trayApp) show() {
 	// Return the command ID, accept either mouse button, align to the cursor.
 	id, _, _ := user32.NewProc("TrackPopupMenu").Call(menu, 0x100|0x02|0x08|0x20, uintptr(p.X), uintptr(p.Y), 0, a.icon.window, 0)
 	post.Call(a.icon.window, 0, 0, 0)
+	a.command(id, installed)
+}
+
+func (a *trayApp) command(id uintptr, installed bool) {
 	tr := func(key string) string { return translate(a.language, key) }
 	switch {
 	case id == menuRefresh:
@@ -332,12 +347,12 @@ func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	switch msg {
 	case 0x111: // WM_COMMAND, BN_CLICKED
 		if wParam == 500 && lParam == a.fallback {
-			a.show()
+			a.showNative()
 		}
 	case wmTray:
 		switch lParam & 0xffff {
 		case 0x202, 0x205, 0x7b, 0x400, 0x401:
-			a.show()
+			a.toggle()
 		}
 	case wmTimer:
 		if wParam == 3 {
@@ -356,6 +371,9 @@ func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 		} else if wParam == 1 {
 			a.refresh(false)
 		} else {
+			if a.panel != nil && !a.menuOpen {
+				a.readings[claude] = fetchClaude()
+			}
 			a.consumeResults()
 			a.updateTip()
 		}
@@ -365,6 +383,7 @@ func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	case wmClose:
 		user32.NewProc("DestroyWindow").Call(hwnd)
 	case wmDestroy:
+		a.dismiss()
 		if a.visible {
 			a.notify(2)
 		}
@@ -399,7 +418,11 @@ func runTray(test bool) int {
 			return 0
 		}
 	}
-	user32.NewProc("SetProcessDPIAware").Call()
+	if p := user32.NewProc("SetProcessDpiAwarenessContext"); p.Find() == nil {
+		p.Call(^uintptr(3))
+	} else {
+		user32.NewProc("SetProcessDPIAware").Call()
+	}
 	a.taskbar, _, _ = user32.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(wide("TaskbarCreated"))))
 	instance, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
 	size, _, _ := user32.NewProc("GetSystemMetrics").Call(49)
@@ -408,6 +431,7 @@ func runTray(test bool) int {
 		return 10
 	}
 	defer user32.NewProc("DestroyIcon").Call(icon)
+	a.panelClass = registerPanel(instance, icon)
 	name := wide("agentBar.Tray.Window")
 	wc := windowClass{instance: instance, proc: syscall.NewCallback(windowProc), name: name, icon: icon, smallIcon: icon}
 	wc.size = uint32(unsafe.Sizeof(wc))
@@ -434,8 +458,17 @@ func runTray(test bool) int {
 		a.readings[codex] = Reading{Windows: []Window{{"5h", 71, time.Now().Add(time.Hour)}}}
 		a.readings[claude] = Reading{Status: "setup"}
 		a.readings[antigravity] = Reading{Status: "login"}
+		if !a.openPanel(true) {
+			return 18
+		}
 		for _, lang := range languages {
 			a.language = lang
+			for _, page := range []int{0, chooseLanguage, menuDetails, menuDetails + 1, menuDetails + 2} {
+				a.panel.navigate(page)
+				if !a.drawPanel(nil) || len(a.panel.targets) == 0 {
+					return 18
+				}
+			}
 			menu := a.buildMenu(false)
 			if menu == 0 {
 				return 13
@@ -443,7 +476,7 @@ func runTray(test bool) int {
 			destroyMenu.Call(menu)
 		}
 		// Also exercise the fallback even on a desktop with a working tray.
-		a.showFallback(translate(a.language, "menu"))
+		a.fallbackShown = true
 		if !a.fallbackReady() {
 			return 14
 		}

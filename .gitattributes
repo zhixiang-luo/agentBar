@@ -1,0 +1,3 @@
+Windows/*.go text eol=lf
+Windows/go.mod text eol=lf
+Windows/tray.png binary

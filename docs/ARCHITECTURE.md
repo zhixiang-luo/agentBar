@@ -15,7 +15,8 @@ macOS 版使用 SwiftUI 和 AppKit。Windows 便携预览版使用 Go，代码�
 
 ### 语言和显示
 
-- 两端默认均为简体中文，共 10 种界面语言。macOS 从「设置 → 平台管理 → 界面语言」切换。Windows 从托盘菜单的「语言」切换，词条位于 [language.go](../Windows/language.go)。
+- 两端默认均为简体中文，共 10 种界面语言。macOS 从「设置 → 平台管理 → 界面语言」切换。Windows 从面板左下角的地球图标切换，词条位于 [language.go](../Windows/language.go)。
+- Windows 的 [dashboard.go](../Windows/dashboard.go) 处理额度分组、卡片和交互区域，[dashboard_windows.go](../Windows/dashboard_windows.go) 管理 Win32 浮窗与键盘事件。[drawing_windows.go](../Windows/drawing_windows.go) 用 GDI 渲染字体并合成透明窗口。[托盘主循环](../Windows/tray_windows.go) 保留 F10 标准菜单和无托盘时的备用路径。
 - macOS 的 `QuotaWindow` 可表示已用百分比或账户余额。百分比可切换为剩余值，余额始终显示金额。进度条的颜色按剩余比例判断，超过 50% 为绿色，超过 20% 且不超过 50% 为黄色，其余为红色。余额进度按参考满额计算。无限额度显示权益，不虚构使用比例。
 - 菜单面板宽 332 pt，内容区最高 520 pt，超过后滚动。正常双窗口卡片一般可显示三个平台，附加提示、长文案和更多额度窗口会改变实际高度。
 

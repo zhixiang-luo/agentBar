@@ -7,3 +7,4 @@ dist/
 xcuserdata/
 DerivedData/
 Windows/*.exe
+Windows/rsrc_windows_*.syso

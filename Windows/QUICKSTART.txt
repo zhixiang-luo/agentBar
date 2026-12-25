@@ -1,0 +1,37 @@
+agentBar for Windows
+
+简体中文
+解压到固定目录，运行 agentBar.exe，在任务栏通知区域点击小猪图标。
+左下角地球图标切换语言。点击卡片查看重置时间，右上角刷新或按 F5。
+若托盘不可用，独立面板会自动打开。Esc 返回，F10 打开系统菜单。
+
+• Codex 需要支持 app-server 的 Codex CLI。先在终端登录订阅账号。
+• 反重力需要 agy 1.5.28 或更新版本。先执行 agy login，再刷新。
+• Claude Code 需要可返回订阅额度的账号。点 Claude Code 卡片并确认接入，
+  重启 Claude Code，完成一次对话。接入后不要移动 EXE。
+  删除前先在卡片内停止接入。已有其他 statusLine 命令时会保留原设置。
+
+工具需要能在当前用户的 PATH 中找到。升级前退出旧版，保留 EXE 路径。
+本程序未签名，请用相应版本的 SHA256SUMS.txt 核对 ZIP 文件。
+
+English
+Extract the ZIP to a permanent folder. Run agentBar.exe and click the pig
+icon in the notification area. The default language is Simplified Chinese.
+Select the globe in the bottom left and choose your language by name.
+Open a card for reset times. F5 refreshes, Esc goes back, F10 opens the
+standard menu. A standalone panel opens if the tray is unavailable.
+
+• Sign in to your subscription using Codex CLI with app-server support.
+• For Antigravity, install agy 1.5.28 or later, run agy login and refresh.
+• For Claude Code, connect from its card, restart the CLI and complete a
+  conversation with an eligible subscription. Another statusLine command
+  will be left intact. Disconnect before removing the app.
+
+Keep the CLIs on PATH. Quit before upgrading and keep the same EXE path.
+The app is unsigned. Check the ZIP against SHA256SUMS.txt on the release page.
+
+简体中文 · 繁體中文 · English · 日本語 · 한국어
+Español · Français · Deutsch · Português (Brasil) · Русский
+https://github.com/zhixiang-luo/agentBar#readme
+
+https://github.com/zhixiang-luo/agentBar/releases

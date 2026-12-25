@@ -1,40 +1,58 @@
 <p align="center">
-  <a href="./assets/logo.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/logo.png" width="116" height="116" alt="agentBar icon. Click to open the repository copy." /></a>
+  <a href="assets/logo.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/logo.png" width="100" height="100" alt="agentBar" /></a>
 </p>
 
 <h1 align="center">agentBar</h1>
 
 <p align="center">
-  Check your AI coding quotas and reset times in the macOS menu bar or Windows system tray.
+  <a href="README.md">简体中文</a> &nbsp;·&nbsp; <a href="docs/i18n/README.zh-Hant.md">繁體中文</a> &nbsp;·&nbsp; <strong>English</strong> &nbsp;·&nbsp; <a href="docs/i18n/README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="docs/i18n/README.ko.md">한국어</a><br/>
+  <a href="docs/i18n/README.es.md">Español</a> &nbsp;·&nbsp; <a href="docs/i18n/README.fr.md">Français</a> &nbsp;·&nbsp; <a href="docs/i18n/README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="docs/i18n/README.pt-BR.md">Português (Brasil)</a> &nbsp;·&nbsp; <a href="docs/i18n/README.ru.md">Русский</a>
 </p>
 
 <p align="center">
-  <a href="README.md">简体中文</a> &nbsp;|&nbsp; <strong>English</strong>
+  Check how much of your AI coding allowance is left and when it resets, from the macOS menu bar or Windows system tray.
 </p>
 
-<p align="center">macOS 14+ · Windows 10/11 · SwiftUI / Go · v0.4.0 · MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
 ## Download and install
 
-| System | [v0.4.0 downloads](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0) | Installation |
+| System | Download | Installation |
 | --- | --- | --- |
-| macOS 14 or later on Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Quit the old version. Open the disk image or extract the ZIP, drag `agentBar.app` into Applications and launch it. |
-| Windows 10 / 11 portable preview | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-windows-arm64.zip) | Choose the package for your processor. Extract it to a permanent folder and run the executable. |
+| Windows 10 / 11 portable preview | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Choose x64 for most Intel and AMD PCs or ARM64 for an Arm PC. Extract the ZIP to a permanent folder and run `agentBar.exe`. |
+| macOS 14 or later on Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Open the disk image or extract the ZIP, drag `agentBar.app` into Applications and launch it. |
 
-Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt). The macOS app has an ad-hoc signature and has not been notarized by Apple. Upgrading preserves your provider selection, order and display preferences.
+Check your download with [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). The Windows app is unsigned. The Mac app has an ad hoc signature and has not been notarized by Apple. Quit the old version before updating. Keep the same executable path on Windows if Claude Code is connected.
 
 ### Choose a language
 
-The default is **Simplified Chinese**. The language menu also offers 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch, Português (Brasil) and Русский.
+Both apps start in **Simplified Chinese** and remember your choice. The links at the top of this page switch the documentation language only.
 
-- **macOS** — Click the menu bar icon and the gear, then open 平台管理 (Providers) → 界面语言 (Language). Choose English or your preferred language. Changing languages preserves custom names, keys and commands.
-- **Windows** — In the system tray menu, open 语言 (Language) and select the language by its native name.
+- **Windows** — Click the tray icon, then the globe at the bottom left. Choose **English** or another [language displayed by its own name](assets/windows/languages-en.png).
+- **macOS** — Click the menu bar icon and the gear, then open 平台管理 (Providers) → 界面语言 (Language). Changing languages preserves custom names, keys and commands.
 
-### Windows portable preview
+## Windows tray panel
 
-The tray app shows quotas for Codex, Antigravity and Claude Code. It refreshes every three minutes. Choose **Refresh now** to check on demand. If the system tray rejects the icon, select **Open menu** in the fallback window.
+Left-click or right-click the tray icon to see the **percentage remaining** and time until reset for each service. The panel follows the Windows appearance setting. These screenshots show the actual app with sample readings.
 
-Keep the executable in a permanent folder before connecting Claude Code. Its status line command uses that path, so leave the executable in place after setup. If another status line hook exists, the Windows app stops setup and leaves that hook unchanged. See the [Windows usage and build guide](Windows/README.md).
+<p align="center">
+  <a href="assets/windows/tray-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-en.png" width="46%" alt="Quotas in light mode" /></a>
+  <a href="assets/windows/tray-dark-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-en.png" width="46%" alt="Quotas in dark mode" /></a>
+</p>
+
+[Antigravity model details](assets/windows/detail-en.png) · [Claude Code setup](assets/windows/setup-en.png) · [Claude Code details](assets/windows/claude-en.png) · [Windows setup, removal and build guide](Windows/README.md)
+
+- Click a card for exact local reset times and additional models. Remaining quotas at or below 10% turn red. Old readings are marked, and expired readings disappear until fresh data arrives.
+- The panel refreshes every three minutes. Click the top-right refresh icon or press `F5` to retry immediately. If your session expires, sign in from your terminal and refresh manually.
+- Use `Tab` and `Enter` to navigate, `Esc` to go back or close the panel, and `F10` for the standard Windows menu. If the tray is unavailable, a standalone window opens instead.
+
+| Service | First use |
+| --- | --- |
+| Codex | Install Codex CLI with `app-server` support and sign in to your subscription account in the terminal. |
+| Claude Code | Use version 2.1.80 or later. Click the Claude Code card and select **Connect Claude Code quotas**. Restart Claude Code and complete a conversation with an eligible subscription. If another `statusLine` command exists, setup leaves it intact and stops. |
+| Antigravity | Use agy 1.5.28 or later with `agy login --status` support and run `agy login`. The app reads Gemini and additional groups from `agy usage --json`. |
+
+Keep the CLIs on your `PATH`. The Windows preview supports the three services above. Local token statistics, custom providers and notifications are available on macOS.
 
 ## macOS menu bar
 
