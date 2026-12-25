@@ -301,3 +301,210 @@ func refreshRotation() {
     await store.refresh([StubProvider(result: reading("codex", status: .error(message: "超时")))])
     #expect(store.refreshStartedAt == nil)
 }
+
+@Test("agy 静默登录失败时拦截浏览器，重启和全局刷新不重试，仅单项实时查询成功后恢复")
+@MainActor func antigravityLoginPause() async throws {
+    let config = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: config.baseDirectory) }
+    var settings = AppConfig.default
+    settings.enabledBuiltInIDs = ["antigravity"]
+    config.saveConfig(settings)
+    let executable = config.baseDirectory.appendingPathComponent("mock agy")
+    let script = #"""
+    #!/bin/sh
+    if [ "$1" = "--version" ]; then echo 1.5.28; exit 0; fi
+    echo "$1" >> "$0.calls"
+    if [ -f "$0.ready" ]; then
+      echo '{"windows":[{"label":"周额度","usedPercent":10}]}'
+      exit 0
+    fi
+    [ "$*" = "usage --json" ] && [ "$(command -v open)" = "$BROWSER" ] && [ -n "$AGENTBAR_LOGIN_MARKER" ] || exit 2
+    open 'https://example.invalid'
+    exit 1
+    """#
+    try Data(script.utf8).write(to: executable)
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+    let provider = AntigravityProvider(executable: executable.path)
+    let store = AgentBarStore(store: config, autoStart: false)
+    let prior = reading("antigravity")
+    await store.refresh([StubProvider(result: prior)])
+    await store.refresh([provider])
+    #expect(config.antigravityLoginPaused)
+    #expect(store.snapshot(for: prior.id)?.requiresLogin == true)
+    #expect(store.snapshot(for: prior.id)?.windows == prior.windows)
+    #expect(store.snapshot(for: prior.id)?.stale(at: Date(), interval: 3) == true)
+    await store.refresh([provider, StubProvider(result: reading("codex"))])
+    #expect(store.snapshot(for: "codex")?.status == .active)
+    try #require(config.antigravityLoginPaused)
+    let restarted = AgentBarStore(store: config, autoStart: false)
+    restarted.refreshIfStale()
+    #expect(!restarted.isRefreshing)
+    await restarted.refreshAll()
+    #expect(restarted.checkedAt[prior.id] == nil)
+    #expect(restarted.snapshot(for: prior.id)?.requiresLogin == true)
+    try Data(#"{"windows":[{"label":"周额度","usedPercent":49}]}"#.utf8).write(to: config.cacheFileURL(for: prior.id))
+    await restarted.refresh([provider], retryLogin: true)
+    #expect(config.antigravityLoginPaused)
+    try Data().write(to: executable.appendingPathExtension("ready"))
+    await restarted.refresh([provider], retryLogin: true)
+    #expect(!config.antigravityLoginPaused)
+    #expect(restarted.snapshot(for: prior.id)?.requiresLogin == false)
+    #expect(restarted.snapshot(for: prior.id)?.status == .active)
+    let calls = try String(contentsOf: executable.appendingPathExtension("calls"), encoding: .utf8)
+    #expect(calls == "usage\nusage\nusage\n")
+}
+
+@Test("新版 agy 明确报告鉴权失败时不再回退到交互命令，普通网络失败保持可重试")
+func antigravityAuthClassification() async throws {
+    let config = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: config.baseDirectory) }
+    let executable = config.baseDirectory.appendingPathComponent("agy")
+    let script = #"""
+    #!/bin/sh
+    if [ "$1" = "--version" ]; then echo 1.5.22; exit 0; fi
+    echo "$1" >> "$0.calls"
+    echo '{"error":"UNAUTHENTICATED"}' >&2
+    exit 1
+    """#
+    try Data(script.utf8).write(to: executable)
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+    let result = await AntigravityProvider(executable: executable.path).fetch(context: ProviderContext(config: .default, store: config))
+    #expect(result.requiresLogin)
+    #expect(try String(contentsOf: executable.appendingPathExtension("calls"), encoding: .utf8) == "usage\n")
+    #expect(AntigravityProvider.classify(ShellResult(exitCode: 124, stdout: "", stderr: "timeout")) == .network)
+    #expect(AntigravityProvider.classify(ShellResult(exitCode: 1, stdout: "", stderr: "network error: EOF")) == .network)
+    #expect(AntigravityProvider.classify(ShellResult(exitCode: 1, stdout: "invalid_grant", stderr: "")) == .login)
+}
+
+@Test("低版本和无法识别的 agy 只查版本，不发送旧版提示词")
+func oldAntigravityNeverPrompts() async throws {
+    let config = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: config.baseDirectory) }
+    for version in ["1.5.15", "unknown"] {
+        let executable = config.baseDirectory.appendingPathComponent("agy-\(version)")
+        let script = """
+        #!/bin/sh
+        echo "$*" >> "$0.calls"
+        echo "\(version)"
+        """
+        try Data(script.utf8).write(to: executable)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+        let result = await AntigravityProvider(executable: executable.path).fetch(context: ProviderContext(config: .default, store: config))
+        #expect(result.badge == "需更新")
+        #expect(!result.requiresLogin)
+        #expect(try String(contentsOf: executable.appendingPathExtension("calls"), encoding: .utf8) == "--version\n")
+    }
+}
+
+@Test("旧暂停标记迁移时跳过缓存，命令在私有目录静默执行并使用指定代理，成功响应优先")
+@MainActor func recheckLegacyPause() async throws {
+    let config = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: config.baseDirectory) }
+    try Data().write(to: config.baseDirectory.appendingPathComponent("antigravity-login-paused"))
+    try Data(#"{"windows":[{"label":"旧缓存","usedPercent":77}]}"#.utf8).write(to: config.cacheFileURL(for: "antigravity"))
+    var settings = AppConfig.default
+    settings.proxyURL = "http://127.0.0.1:9998"
+    config.saveConfig(settings)
+    let executable = config.baseDirectory.appendingPathComponent("mock agy")
+    let script = #"""
+    #!/bin/sh
+    [ "$AGY_CLI_DISABLE_AUTO_UPDATE" = true ] && [ "$(command -v open)" = "$BROWSER" ] || exit 10
+    [ "$HTTP_PROXY" = "http://127.0.0.1:9998" ] && [ "$HTTPS_PROXY" = "$HTTP_PROXY" ] || exit 11
+    [ -f ./open ] && [ ! -t 0 ] || exit 12
+    if [ "$1" = "--version" ]; then echo 1.6.4; exit 0; fi
+    [ "$*" = "usage --json" ] || exit 13
+    echo "You are currently not signed in" >&2
+    echo '{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":1}]}]}'
+    """#
+    try Data(script.utf8).write(to: executable)
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+    let store = AgentBarStore(store: config, autoStart: false)
+    #expect(config.hasLegacyLoginPause && !config.antigravityLoginPaused)
+    await store.refresh([AntigravityProvider(executable: executable.path)])
+    let snap = try #require(store.snapshot(for: "antigravity"))
+    #expect(snap.status == .active)
+    #expect(snap.windows.first?.remainingPercent == 100)
+    #expect(snap.sourceLabel.contains("指定代理") && !snap.sourceLabel.contains("9998"))
+    #expect(!config.antigravityLoginPaused && !config.hasLegacyLoginPause)
+}
+
+@Test("登录重试碰到网络中断时保留原始读数和新原因，恢复退避重试")
+@MainActor func retryAfterTransportFailure() async throws {
+    let config = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: config.baseDirectory) }
+    let store = AgentBarStore(store: config, autoStart: false)
+    let original = reading("antigravity")
+    await store.refresh([StubProvider(result: original)])
+    await store.refresh([StubProvider(result: AntigravityProvider().loginRequired())])
+    #expect(config.antigravityLoginPaused)
+    let executable = config.baseDirectory.appendingPathComponent("agy")
+    let script = #"""
+    #!/bin/sh
+    if [ "$1" = "--version" ]; then echo 1.6.4; exit 0; fi
+    echo "not logged in; token refresh failed due to network error: EOF; sensitive-diagnostic" >&2
+    open https://example.invalid
+    exit 1
+    """#
+    try Data(script.utf8).write(to: executable)
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+    await store.refresh([AntigravityProvider(executable: executable.path)], retryLogin: true)
+    let snap = try #require(store.snapshot(for: original.id))
+    #expect(!config.antigravityLoginPaused && !snap.requiresLogin)
+    #expect(snap.recoveryAction == .openSettings(.credentials))
+    #expect(snap.windows == original.windows && snap.updatedAt == original.updatedAt)
+    #expect(snap.explanation?.contains("网络") == true)
+    #expect(snap.explanation?.contains("sensitive-diagnostic") == false)
+    #expect(QuotaAlerts.candidates(snap, now: Date(), interval: 3).isEmpty)
+    await store.refresh([StubProvider(result: reading("antigravity"))])
+    #expect(store.snapshot(for: original.id)?.issue == nil)
+}
+
+@Test("系统代理区分静态 HTTPS、SOCKS 和直连，授权限制与限流不暂停登录")
+func antigravityProxyAndFailures() {
+    func route(_ type: String, _ port: Int = 7897) -> String? {
+        AntigravityProvider.proxyAddress(["kCFProxyTypeKey": type, "kCFProxyHostNameKey": "127.0.0.1",
+                                          "kCFProxyPortNumberKey": port])
+    }
+    #expect(route("kCFProxyTypeHTTPS") == "http://127.0.0.1:7897")
+    #expect(route("kCFProxyTypeSOCKS") == "socks5://127.0.0.1:7897")
+    #expect(route("kCFProxyTypeNone") == nil && route("kCFProxyTypeHTTP", 0) == nil)
+    #expect(AntigravityProvider.classify(ShellResult(exitCode: 1, stdout: "", stderr: "Gemini API key")) == .unsupported)
+    #expect(AntigravityProvider.classify(ShellResult(exitCode: 1, stdout: "", stderr: "HTTP 429")) == .limited)
+}
+
+@Test("自定义平台修改后即清除旧草稿的测试结果，改回原值也不接受过期结果")
+@MainActor func invalidateCustomTestResult() {
+    let draft = CustomProviderConfig.commandTemplate()
+    let editor = CustomEditorViewModel(draft: draft)
+    editor.testStatus = "过期结果"
+    let revision = editor.draftRevision
+    editor.draft.command += " changed"
+    #expect(editor.testStatus == nil)
+    editor.draft = draft
+    #expect(editor.draftRevision != revision)
+}
+
+@Test("Codex 无限额度在两种模式下都显示权益，避免显示零使用量")
+func unlimitedCreditsLabel() {
+    let row = QuotaWindow(id: "codex-credits-unlimited", label: "全部额度", kind: .percentage(usedPercent: 0))
+    #expect(row.formattedPrimaryValue(showUsed: true) == "无限额度")
+    #expect(row.formattedPrimaryValue(showUsed: false) == "无限额度")
+}
+
+@Test("反重力详情展示附加模型，主卡和低额度提醒只看主模型")
+func supplementaryAntigravity() throws {
+    let json = """
+    {"groups":[
+      {"name":"Gemini Models","buckets":[{"id":"g","window":"5h","remaining_fraction":0.6}]},
+      {"name":"Claude and GPT models","description":"Models within this group: Claude Opus, Claude Sonnet",
+       "buckets":[{"id":"3p-weekly","window":"weekly","remaining_fraction":0,"reset_time":"2099-01-01T00:00:00Z"},
+                  {"id":"3p-5h","window":"5h","remaining_fraction":1,"disabled":true}]}
+    ]}
+    """
+    let windows = try #require(AntigravityProvider.parseAgyUsageJSON(json, includeSupplemental: true))
+    let snap = AgentQuotaSnapshot(id: "antigravity", name: "反重力", badge: "", accentHex: "", symbolName: "",
+                                  status: .active, windows: windows, sourceLabel: "", updatedAt: Date(), isInstalled: true)
+    #expect(windows.map(\.label) == ["5 小时额度", "Claude · 周额度"])
+    #expect(snap.panelWindows.map(\.label) == ["5 小时额度"])
+    #expect(QuotaAlerts.candidates(snap, now: Date(), interval: 3).isEmpty)
+}

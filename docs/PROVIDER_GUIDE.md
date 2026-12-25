@@ -20,7 +20,11 @@
   brew install --cask antigravity-cli
   agy
   ```
-  安装后直接刷新即可自动同步。检测到 1.5.22 及以上版本时优先尝试 `agy usage --json`，兼容旧版查询方式。`agentBar` 会自动过滤掉第三方 Claude / GPT 分组，只干净展示反重力自身的 **5 小时额度** 和 **周额度**（无 5 小时限额的高级会员自动展示 **周额度** 与 **全部额度**）。
+  - 需要 1.5.22 或更新版本。Homebrew 用户用 `brew upgrade --cask antigravity-cli` 更新。查询只使用 [Google 官方额度命令](https://antigravity.google/docs/cli/commands/usage/) `agy usage --json`，不发送模型提示词。Gemini API Key 登录无法查询账号额度，部分企业账户也可能不提供分模型读数。
+  - 主卡优先展示 Gemini，点「更多模型」核对其他分组。仅有第三方读数时标明对应模型。没有返回的窗口不会补成 0%。停用的窗口不会参与提醒。
+  - 「密钥与代理」中的手动代理优先，其次使用进程环境变量和系统静态代理。代理地址只通过子进程环境传递。修改代理会重新查询相关平台。
+  - 遇到网络错误会自动重试。确认需要登录时暂停该平台，重启和刷新全部均保留暂停。点「复制登录命令」，在终端完成登录后点卡片「重试」。从 0.3.2 升级时会静默复查旧的暂停标记。
+  - 单独诊断可运行 `/Applications/agentBar.app/Contents/MacOS/agentBar --diagnose antigravity`。该命令仅检查已启用的反重力，跳过本地缓存，不改变运行中的暂停状态。
 - **方式 B（本地缓存推送）**：
   外部脚本按下方标准 JSON 格式写入 `~/.config/agentbar/cache/antigravity.json` 即可自动读取。
 

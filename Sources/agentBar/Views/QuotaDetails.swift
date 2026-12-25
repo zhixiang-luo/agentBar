@@ -24,9 +24,9 @@ struct QuotaDetails: View {
                 ForEach(snapshot.windows) { win in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
-                            Text(win.label)
+                            Text(detailLabel(win))
                             Spacer()
-                            Text(win.id == "codex-credits-unlimited" ? "无限额度" : win.formattedPrimaryValue(showUsed: showUsed)).monospacedDigit()
+                            Text(win.formattedPrimaryValue(showUsed: showUsed)).monospacedDigit()
                         }
                         if let end = win.resetsAt {
                             Text(win.expired() ? "已到重置时间，等待新读数" : QuotaTimeFormatter.absolute(end) + " 重置")
@@ -38,10 +38,17 @@ struct QuotaDetails: View {
             if let until = snapshot.retryAfter, until > Date() {
                 Text(QuotaTimeFormatter.absolute(until) + " 后可再次检查").foregroundStyle(.secondary)
             } else {
-                Button(busy ? "正在检查…" : "仅刷新此平台", action: refresh).disabled(busy)
+                Button(busy ? "正在检查…" : (snapshot.requiresLogin ? "重试并恢复自动查询" : "仅刷新此平台"), action: refresh).disabled(busy)
             }
         }
         .font(.system(size: 12)).padding(16).frame(width: 314, alignment: .leading)
+    }
+
+    private func detailLabel(_ win: QuotaWindow) -> String {
+        if win.id.hasPrefix("agy-main-"), !win.label.contains(" · "), snapshot.windows.count > snapshot.panelWindows.count {
+            return "Gemini · " + win.label
+        }
+        return win.label
     }
 }
 

@@ -42,10 +42,12 @@ final class AgentBarStore: ObservableObject {
     @Published var measuredBodyHeight: CGFloat = 170
 
     private let store: ConfigStore
+    private var antigravityPaused: Bool
     private var refreshTimer: Timer?
 
     init(store: ConfigStore = .shared, autoStart: Bool = true) {
         self.store = store
+        self.antigravityPaused = store.antigravityLoginPaused
         self.autoStart = autoStart
         let initial = store.loadConfig()
         let providers = store.loadCustomProviders()
@@ -200,7 +202,7 @@ final class AgentBarStore: ObservableObject {
         if old.deepseekAPIKey != config.deepseekAPIKey || old.deepseekReferenceCap != config.deepseekReferenceCap { changed.insert("deepseek") }
         if old.opencodeCommand != config.opencodeCommand { changed.insert("opencode") }
         if old.proxyURL != config.proxyURL {
-            changed.formUnion(["codex", "cursor", "deepseek"])
+            changed.formUnion(["codex", "cursor", "deepseek", "antigravity"])
             changed.formUnion(customProviders.filter { $0.mode == .httpJSON }.map(\.id))
         }
         if autoStart, old.refreshIntervalMinutes != config.refreshIntervalMinutes { scheduleAutoRefresh() }
@@ -291,7 +293,7 @@ final class AgentBarStore: ObservableObject {
         let choices = snapshots.filter { $0.status == .active && !$0.stale(at: now, interval: config.refreshIntervalMinutes) }
             .flatMap { snap in snap.panelWindows.map { (snap.name, $0) } }
             .filter { _, win in
-                if case .percentage = win.kind { return !win.expired(at: now) }
+                if case .percentage = win.kind { return !win.isUnlimited && !win.expired(at: now) }
                 return false
             }
         guard let (name, win) = choices.min(by: { $0.1.remainingRatio < $1.1.remainingRatio }) else { return "agentBar · " + header(at: now) }
@@ -331,7 +333,7 @@ final class AgentBarStore: ObservableObject {
             if let running = tasks[id] {
                 Task {
                     await running.value
-                    if enabled.contains(where: { $0.descriptor.id == id }) { await refreshOne(id) }
+                    await refresh(enabled.filter { $0.descriptor.id == id })
                 }
             } else { start([provider]) }
         }
@@ -354,20 +356,25 @@ final class AgentBarStore: ObservableObject {
     func refreshAll() async { await refresh(enabled) }
 
     func refreshOne(_ id: String) async {
-        await refresh(enabled.filter { $0.descriptor.id == id })
+        await refresh(enabled.filter { $0.descriptor.id == id }, retryLogin: true)
     }
 
-    func refresh(_ providers: [any QuotaProvider]) async {
-        let pending = start(providers, manual: true)
+    func refresh(_ providers: [any QuotaProvider], retryLogin: Bool = false) async {
+        let pending = start(providers, manual: true, retryLogin: retryLogin)
         for task in pending { await task.value }
     }
 
     @discardableResult
-    private func start(_ providers: [any QuotaProvider], manual: Bool = false) -> [Task<Void, Never>] {
+    private func start(_ providers: [any QuotaProvider], manual: Bool = false, retryLogin: Bool = false) -> [Task<Void, Never>] {
         var pending: [Task<Void, Never>] = []
         for provider in providers {
             let id = provider.descriptor.id
             if let running = tasks[id] { pending.append(running); continue }
+            let paused = id == "antigravity" && antigravityPaused
+            if paused && !retryLogin {
+                if snapshot(for: id) == nil { insert(AntigravityProvider().loginRequired()) }
+                continue
+            }
             if let until = snapshot(for: id)?.retryAfter, until > Date() { continue }
             if !manual, let until = backoff[id], until > Date() { continue }
             if id == "codex" && authWatcher == nil { watchCodexAccount() }
@@ -375,7 +382,8 @@ final class AgentBarStore: ObservableObject {
             refreshingIDs.insert(id)
             let request = UUID()
             requestIDs[id] = request
-            let context = ProviderContext(config: config, store: store, previous: snapshot(for: id)) { [weak self] cached in
+            let checkLogin = paused || (id == "antigravity" && store.hasLegacyLoginPause)
+            let context = ProviderContext(config: config, store: store, previous: snapshot(for: id), bypassCache: checkLogin) { [weak self] cached in
                 guard let self, self.requestIDs[id] == request, !Task.isCancelled, self.snapshot(for: id)?.status != .active else { return }
                 self.insert(cached)
             }
@@ -400,14 +408,26 @@ final class AgentBarStore: ObservableObject {
         checkedAt[id] = now
         var next = result
         let prior = snapshot(for: id)
+        if id == "antigravity" {
+            // Authentication pauses polling. Transport errors use ordinary backoff, even during a retry.
+            if result.requiresLogin != antigravityPaused || store.hasLegacyLoginPause {
+                antigravityPaused = result.requiresLogin
+                store.antigravityLoginPaused = result.requiresLogin
+            }
+        }
         if let prior, prior.status == .active, prior.accountKey == result.accountKey {
             if case .error(let reason) = result.status {
                 next = prior
                 next.issue = reason
+                next.requiresLogin = result.requiresLogin
+                next.recoveryAction = result.recoveryAction
                 next.retryAfter = result.retryAfter
-            } else if result.status == .active, (result.updatedAt < prior.updatedAt && result.unverified == prior.unverified) || (result.unverified && !prior.unverified) {
+            } else if result.status == .active, !prior.requiresLogin,
+                       (result.updatedAt < prior.updatedAt && result.unverified == prior.unverified) || (result.unverified && !prior.unverified) {
                 next = prior
                 next.issue = result.issue ?? "没有取得更新的可信读数，保留上次记录。"
+                next.requiresLogin = result.requiresLogin
+                next.recoveryAction = result.recoveryAction
                 next.retryAfter = result.retryAfter
             }
         }

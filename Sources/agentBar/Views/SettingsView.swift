@@ -7,6 +7,7 @@ final class SettingsViewModel: ObservableObject {
     let usage: TokenUsageViewModel
     @Published var credentialDraft = AppConfig.default
     @Published var detailID: String?
+    @Published var deletionTarget: (id: String, name: String)?
     @Published var selectedTab: SettingsTab
     @Published var editorViewModel: CustomEditorViewModel?
     @Published var isPresentingEditor: Bool = false
@@ -33,7 +34,14 @@ final class SettingsViewModel: ObservableObject {
 
 @MainActor
 final class CustomEditorViewModel: ObservableObject {
-    @Published var draft: CustomProviderConfig
+    private(set) var draftRevision = 0
+    @Published var draft: CustomProviderConfig {
+        didSet {
+            guard draft != oldValue else { return }
+            draftRevision += 1
+            testStatus = nil
+        }
+    }
     @Published var docHint: String?
     @Published var testStatus: String?
     @Published var isTesting: Bool = false
@@ -450,6 +458,8 @@ struct SettingsView: View {
                 viewModel.detailID = id
             } label: {
                 switch snap.status {
+                case _ where snap.requiresLogin:
+                    pillTag("已暂停", color: theme.healthText(for: .warning))
                 case .active:
                     let stale = snap.stale(at: Date(), interval: store.config.refreshIntervalMinutes) || snap.hasExpiredWindow(at: Date())
                     pillTag(stale ? "待同步" : "已同步", color: theme.healthText(for: stale ? .warning : .good))
@@ -574,7 +584,7 @@ struct SettingsView: View {
             }
 
             nativeGroup(title: "网络代理") {
-                nativeFieldRow(label: "代理地址", hint: "留空自动跟随 macOS 系统代理") {
+                nativeFieldRow(label: "代理地址", hint: "也适用于反重力，留空跟随系统代理") {
                     TextField("http://127.0.0.1:7897", text: $viewModel.credentialDraft.proxyURL)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 240)
@@ -667,8 +677,7 @@ struct SettingsView: View {
                                     .controlSize(.small)
 
                                     Button("删除", role: .destructive) {
-                                        store.customProviders.removeAll { $0.id == item.id }
-                                        store.saveCustomProviders()
+                                        viewModel.deletionTarget = (item.id, item.name)
                                     }
                                     .controlSize(.small)
                                 }
@@ -688,6 +697,19 @@ struct SettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .shadow(color: theme.cardShadowColor, radius: 2.5, x: 0, y: 1)
             }
+        }
+        .alert("删除自定义平台？", isPresented: Binding(
+            get: { viewModel.deletionTarget != nil },
+            set: { if !$0 { viewModel.deletionTarget = nil } }
+        ), presenting: viewModel.deletionTarget) { target in
+            Button("删除", role: .destructive) {
+                guard let index = store.customProviders.firstIndex(where: { $0.id == target.id }) else { return }
+                store.customProviders.remove(at: index)
+                store.saveCustomProviders()
+            }
+            Button("取消", role: .cancel) {}
+        } message: { target in
+            Text("将删除「\(target.name)」的本机配置。若只想暂时隐藏，可在「平台管理」中关闭显示。")
         }
     }
 
@@ -908,10 +930,13 @@ struct CustomProviderEditorSheet: View {
             HStack {
                 Button(editorVM.isTesting ? "测试中…" : "立即测试采集") {
                     editorVM.isTesting = true
+                    editorVM.testStatus = nil
                     let snapshotDraft = editorVM.draft
+                    let revision = editorVM.draftRevision
                     Task {
                         let snap = await store.testCustomProvider(snapshotDraft)
                         editorVM.isTesting = false
+                        guard revision == editorVM.draftRevision else { return }
                         switch snap.status {
                         case .active:
                             let summary = snap.windows

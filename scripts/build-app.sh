@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="agentBar"
 BUNDLE_ID="com.agentbar.app"
-VERSION="0.3.1"
+VERSION="0.3.3"
 DIST_DIR="${AGENTBAR_DIST_DIR:-$ROOT_DIR/dist}"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 
@@ -37,6 +37,8 @@ if [[ -d "$APP_BUNDLE" ]]; then
 fi
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
+# 保留 .build 中的调试信息，避免发布的二进制包含本机源码与编译目录。
+/usr/bin/strip -S "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
 cp "$ROOT_DIR/assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 cp "$ROOT_DIR/assets/logo.png" "$APP_BUNDLE/Contents/Resources/logo.png"
 
@@ -64,7 +66,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <key>CFBundleShortVersionString</key>
     <string>${VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>4</string>
+    <string>6</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>

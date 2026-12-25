@@ -30,6 +30,20 @@ final class ConfigStore {
         try? fm.createDirectory(at: scriptsDirectory, withIntermediateDirectories: true)
     }
 
+    // Runtime state is separate from editable preferences and watched quota files.
+    private var loginPauseURL: URL { baseDirectory.appendingPathComponent("antigravity-login-paused") }
+
+    var antigravityLoginPaused: Bool {
+        // v0.3.2 also wrote an empty marker for transport errors. Recheck once using the safe usage command.
+        get { (try? Data(contentsOf: loginPauseURL)) == Data("login".utf8) }
+        set {
+            if newValue { try? Data("login".utf8).write(to: loginPauseURL, options: .atomic) }
+            else { try? FileManager.default.removeItem(at: loginPauseURL) }
+        }
+    }
+
+    var hasLegacyLoginPause: Bool { (try? Data(contentsOf: loginPauseURL))?.isEmpty == true }
+
     func loadConfig() -> AppConfig {
         guard let data = try? Data(contentsOf: configURL),
               let decoded = try? JSONDecoder().decode(AppConfig.self, from: data) else {

@@ -16,7 +16,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/macOS-14%2B-0F172A?style=flat-square" />
   <img alt="Stack" src="https://img.shields.io/badge/SwiftUI-原生%20%7C%20零第三方依赖-16A34A?style=flat-square" />
-  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.1-E89A96?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.3-E89A96?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" />
 </p>
 
@@ -51,6 +51,19 @@
 
 ---
 
+## v0.3.3 反重力额度
+
+主卡优先显示 Gemini。点击「更多模型」查看反重力套餐内其他模型组的读数和重置时间。网络中断时旧读数会变灰，恢复连接后自动重试。若显示「已暂停」，请复制卡片上的登录命令，在终端登录后点「重试」。
+
+<details>
+<summary>查看浅色与深色卡片示例（模拟数据）</summary>
+
+| 浅色 | 深色 |
+| --- | --- |
+| ![浅色卡片、详情和重试](assets/antigravity-light.png) | ![深色卡片、详情和重试](assets/antigravity-dark.png) |
+
+</details>
+
 ## 设置里的使用量
 
 v0.3.0 新增本机统计。点击菜单栏图标，打开右上角齿轮，再点「使用量」。以下两张图来自原生设置窗口，使用演示数据。
@@ -69,7 +82,7 @@ v0.3.0 新增本机统计。点击菜单栏图标，打开右上角齿轮，再�
 
 - **多平台自动同步**：
   - **Codex**：自动读取 `~/.codex/auth.json` 实时拉取 5 小时/周额度，离线自动极速降级解析 `~/.codex/sessions/**/*.jsonl`。
-  - **Antigravity**：通过官方 `agy` 命令行自动同步，**自动过滤第三方 Claude / GPT 分组**，只清爽展示自身的 `5 小时额度` 与 `周额度`。
+  - **Antigravity**：通过官方 `agy usage --json` 同步。主卡优先显示 Gemini，点「更多模型」可核对 CLI 实际返回的 Claude / GPT 等分组及重置时间。
   - **Claude Code**：通过 Claude Code 2.1.80 及以上版本的状态栏字段采集额度，保留原状态栏配置，不主动发送对话。
   - **DeepSeek**：支持官方余额接口 `api.deepseek.com/user/balance`，设置页内置 **「测试」** 按钮，粘入 Key 当场验证余额与错误提示。
   - **Cursor / OpenCode**：原生支持 API Key 或自定义命令接入。
@@ -87,12 +100,12 @@ v0.3.0 新增本机统计。点击菜单栏图标，打开右上角齿轮，再�
 
 #### 方式一　下载安装包
 
-[**agentBar v0.3.1**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.1) 适用于 Apple Silicon（arm64）和 macOS 14 及以上系统。升级前请先退出正在运行的旧版。原有的显示方式、排序和已选平台会保留。
+[**agentBar v0.3.3**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.3) 适用于 Apple Silicon（arm64）和 macOS 14 及以上系统。升级前请先退出正在运行的旧版。原有的显示方式、排序和已选平台会保留。
 
-- [下载 DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.dmg)，双击打开后将 `agentBar.app` 拖入 `Applications`。
-- [下载 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.zip)，解压后打开 `agentBar.app`。
+- [下载 DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/agentBar-v0.3.3-macos.dmg)，双击打开后将 `agentBar.app` 拖入 `Applications`。
+- [下载 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/agentBar-v0.3.3-macos.zip)，解压后打开 `agentBar.app`。
 
-此版本使用本地签名，未经 Apple 公证。可用 [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/SHA256SUMS.txt) 核对下载文件，或按下方说明从源码构建。
+此版本使用本地签名，未经 Apple 公证。可用 [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/SHA256SUMS.txt) 核对下载文件，或按下方说明从源码构建。
 
 #### 方式二：从源码编译（开发者）
 
@@ -109,7 +122,7 @@ cd agentBar
 ./scripts/build-app.sh
 
 # 3. 打包 DMG 与 ZIP 发布产物（可选）
-./scripts/package-release.sh 0.3.1
+./scripts/package-release.sh
 
 # 4. 安装到「应用程序」目录并启动
 cp -R dist/agentBar.app /Applications/
@@ -132,7 +145,7 @@ open /Applications/agentBar.app
 | 平台 | 接入步骤 | 耗时 |
 | :--- | :--- | :--- |
 | **Codex** | 只要本机登录过 Codex，打开即自动同步（若未开启系统代理，可在「设置 → 密钥与代理」填写代理地址如 `http://127.0.0.1:7897`） | 0 秒（自动） |
-| **Antigravity** | 终端安装官方 CLI：`brew install --cask antigravity-cli`，运行一次 `agy` 确认登录态后点刷新 | 30 秒 |
+| **Antigravity** | 需要 `agy` 1.5.22 或更新版。安装用 `brew install --cask antigravity-cli`，升级用 `brew upgrade --cask antigravity-cli`。登录失效时点卡片「复制登录命令」，在终端完成登录后点「重试」。网络故障会自动重试 | 30 秒 |
 | **Claude Code** | 在面板或「设置 → 平台管理」点「**一键开启**」安装官方 `statusLine` 钩子，下次对话即实时同步 | 5 秒 |
 | **DeepSeek** | 前往 `platform.deepseek.com` 复制 API Key → 粘入「设置 → 密钥与代理」→ 点「**测试**」确认余额 → 点「**保存并刷新相关平台**」→ 在平台管理中开启 DeepSeek | 15 秒 |
 | **硅基流动 / Kimi / OpenRouter / 中转站 / OpenCode** | 点面板底栏「`+ 导入平台`」→ 选一键模板粘贴 Key 或命令 → 点「**立即测试采集**」→ 保存 | 15 秒 |
@@ -143,6 +156,9 @@ open /Applications/agentBar.app
 
 ```bash
 /Applications/agentBar.app/Contents/MacOS/agentBar --diagnose
+
+# 仅检查已开启的反重力，直接查询官方 CLI
+/Applications/agentBar.app/Contents/MacOS/agentBar --diagnose antigravity
 ```
 
 诊断会运行已启用的采集方式，显示各平台的连接状态、额度和待同步提示。转发诊断内容前请检查自定义平台字段和账户读数。
@@ -176,5 +192,6 @@ open /Applications/agentBar.app
 - [x] **v0.2.0**：macOS 原生毛玻璃亮/暗双主题、极简开口仪表菜单栏图标、浅色小猪 App 图标、默认 3 卡片高度与自动滚动、拖拽排序与开关、Antigravity 精简 & 三平台最高档会员自适应、DeepSeek 即时测试、一键预设模板库与 DMG/ZIP 正式发布
 - [x] **v0.3.0**　设置中的本机用量、分平台刷新、到期状态与可选通知。
 - [x] **v0.3.1**　修复刷新箭头闪动、被裁切和查询结束后继续旋转的问题。
+- [x] **v0.3.3**　更新反重力额度查询和代理支持，增加模型明细、失败重试与自定义平台删除确认。
 - [ ] **后续版本**　应用内开机自启开关、更多平台与多语言界面支持。
 - [ ] **v1.0.0（跨平台）**：在 macOS 版体验打磨稳定后，推进 Tauri v2 + Rust **Windows 系统托盘版本**

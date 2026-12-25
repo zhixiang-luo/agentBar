@@ -16,7 +16,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/macOS-14%2B-0F172A?style=flat-square" />
   <img alt="Stack" src="https://img.shields.io/badge/SwiftUI-Native%20%7C%20Zero%20Dependencies-16A34A?style=flat-square" />
-  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.1-E89A96?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.3-E89A96?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" />
 </p>
 
@@ -48,11 +48,24 @@ Existing quota monitors like `CodexBar`, `ClaudeBar`, and `CCBar` are feature-ri
 
 ---
 
+## Antigravity in v0.3.3
+
+Open the badge to see other model groups included in your Antigravity plan. If the connection drops, previous readings turn gray and the app retries automatically. If polling pauses, copy the sign-in command from the card, run it in Terminal, then retry on the card.
+
+<details>
+<summary>Preview the light and dark cards with sample data</summary>
+
+| Light | Dark |
+| --- | --- |
+| ![Light cards, details and retry actions](assets/antigravity-light.png) | ![Dark cards, details and retry actions](assets/antigravity-dark.png) |
+
+</details>
+
 ## Key Features
 
 - **Multi-Agent Auto-Sync**:
   - **Codex**: Automatically reads `~/.codex/auth.json` for real-time 5-hour & weekly quotas, with fast tail-read fallback to `~/.codex/sessions/**/*.jsonl` when offline.
-  - **Antigravity**: Syncs via the official `agy` CLI, automatically filtering out third-party Claude/GPT buckets to display only Antigravity's core 5-hour & weekly quotas.
+  - **Antigravity**: Reads `agy usage --json` using the official CLI. The main card prioritizes Gemini. Open the badge to inspect reported third-party allowances and reset times.
   - **Claude Code**: Read quota fields through the Claude Code status line on version 2.1.80 or later. The hook chains the prior command without sending a chat message.
   - **DeepSeek**: Queries the official `api.deepseek.com/user/balance` endpoint with an inline **Test** button right inside Settings.
   - **Cursor & OpenCode**: Built-in support via API key or custom CLI command.
@@ -68,14 +81,14 @@ Existing quota monitors like `CodexBar`, `ClaudeBar`, and `CCBar` are feature-ri
 
 ## Installation & Usage (macOS 14+)
 
-### Option 1: Direct Download (Recommended)
+### Option 1: Direct Download
 
-[**agentBar v0.3.1**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.1) runs on Apple Silicon (arm64) with macOS 14 or later. Quit the old version before upgrading. Your provider order and display preferences are preserved.
+[**agentBar v0.3.3**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.3) runs on Apple Silicon (arm64) with macOS 14 or later. Quit the old version before upgrading. Your provider order and display preferences are preserved.
 
-- [Download the DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.dmg), open it and drag `agentBar.app` to `Applications`.
-- [Download the ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/agentBar-v0.3.1-macos.zip), extract the archive and open `agentBar.app`.
+- [Download the DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/agentBar-v0.3.3-macos.dmg), open it and drag `agentBar.app` to `Applications`.
+- [Download the ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/agentBar-v0.3.3-macos.zip), extract the archive and open `agentBar.app`.
 
-This build uses an ad-hoc signature and has not been notarized by Apple. Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.1/SHA256SUMS.txt) or build from source.
+This build uses an ad-hoc signature and has not been notarized by Apple. Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/SHA256SUMS.txt) or build from source.
 
 ### Option 2: Build from Source
 
@@ -92,7 +105,7 @@ cd agentBar
 ./scripts/build-app.sh
 
 # 3. Package DMG & ZIP release artifacts (optional)
-./scripts/package-release.sh 0.3.1
+./scripts/package-release.sh
 
 # 4. Install & launch
 cp -R dist/agentBar.app /Applications/
@@ -104,7 +117,7 @@ open /Applications/agentBar.app
 | Provider | How to Connect | Effort |
 | :--- | :--- | :--- |
 | **Codex** | Auto-syncs if signed in locally (inherits macOS system proxy; custom proxy supported in Settings) | Instant |
-| **Antigravity** | Install official CLI: `brew install --cask antigravity-cli`, sign in via `agy`, then refresh | ~30s |
+| **Antigravity** | Requires agy 1.5.22 or newer. Install with `brew install --cask antigravity-cli` or upgrade with `brew upgrade --cask antigravity-cli`. If prompted, copy the login command, sign in through Terminal and retry on the card. Network failures retry automatically | ~30s |
 | **Claude Code** | Enable the status line hook for Claude Code 2.1.80 or newer | ~5s |
 | **DeepSeek** | Paste API key in Settings → click **Test** → save, then enable the provider | ~15s |
 | **SiliconFlow / Kimi / OpenRouter / Custom CLI / Relays** | Click `+ Import` in footer → pick a preset → Test & Save | ~15s |
@@ -113,6 +126,9 @@ open /Applications/agentBar.app
 
 ```bash
 /Applications/agentBar.app/Contents/MacOS/agentBar --diagnose
+
+# Query the enabled Antigravity provider directly
+/Applications/agentBar.app/Contents/MacOS/agentBar --diagnose antigravity
 ```
 
 ---
@@ -143,5 +159,6 @@ open /Applications/agentBar.app
 - [x] **v0.2.0**: Native Light/Dark vibrancy themes, minimal gauge menu bar icon, light piggy App Icon, 3-card adaptive height with auto-scroll, drag-and-drop sorting, max-tier quota rules, DeepSeek live test, preset templates, and macOS DMG/ZIP releases
 - [x] **v0.3.0** adds on-device usage, independent quota updates and opt-in low quota alerts.
 - [x] **v0.3.1** fixes a flickering refresh icon that could spin out of view or keep moving after a check finished.
+- [x] **v0.3.3** improves Antigravity quota checks, adds proxy support, model details and retries, and asks before deleting a custom provider.
 - [ ] Future work includes launch at login, additional native providers and localization.
 - [ ] **v1.0.0 (Cross-Platform)**: Tauri v2 + Rust **Windows system tray edition** once macOS UX is rock-solid

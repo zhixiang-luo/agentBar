@@ -224,9 +224,9 @@ struct MenuBarPopoverView: View {
             }
             .buttonStyle(RefreshButtonStyle(allHidden: store.allHidden))
             .disabled(store.isRefreshing || store.allHidden)
-            .accessibilityLabel("刷新全部额度")
+            .accessibilityLabel(refreshHelp)
             .keyboardShortcut("r", modifiers: .command)
-            .help("刷新全部额度")
+            .help(refreshHelp)
 
             Button {
                 SettingsWindowController.shared.open(store: store, initialTab: .providers)
@@ -245,6 +245,10 @@ struct MenuBarPopoverView: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 42)
+    }
+
+    private var refreshHelp: String {
+        store.snapshots.contains(where: \.requiresLogin) ? "刷新未暂停的平台，登录后请在反重力卡片重试" : "刷新全部额度"
     }
 
     // MARK: - 提示条与示例预览条
@@ -452,11 +456,11 @@ struct MenuBarPopoverView: View {
         switch action {
         case .installClaudeHook:
             store.installClaudeHook()
-        case .copyCommand(_, let command):
+        case .copyCommand(let title, let command):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(command, forType: .string)
             store.bannerFailed = false
-            store.statusBannerMessage = "已复制安装命令到剪贴板，在终端粘贴运行并登录后，点右上角刷新即可。"
+            store.statusBannerMessage = "已\(title)，请在终端粘贴运行，然后回到平台卡片重试。"
         case .openSettings(let tab):
             SettingsWindowController.shared.open(store: store, initialTab: tab)
         }
@@ -478,11 +482,14 @@ struct AgentQuotaCardView: View {
     @StateObject private var detail = DetailPresentation()
 
     private var badge: String {
+        if snapshot.requiresLogin { return busy ? "正在检查…" : "已暂停" }
+        if busy && snapshot.status != .active { return "正在检查…" }
         guard snapshot.status == .active else { return snapshot.badge }
         let age = QuotaTimeFormatter.age(snapshot.updatedAt, now: now)
         if busy { return "刷新中 · " + age }
         if snapshot.unverified { return "本机记录 · " + age }
         if snapshot.stale(at: now, interval: interval) { return "上次 · " + age }
+        if snapshot.id == "antigravity", snapshot.windows.count > snapshot.panelWindows.count { return "更多模型" }
         return snapshot.badge
     }
 
@@ -502,7 +509,10 @@ struct AgentQuotaCardView: View {
                 Spacer()
 
                 Button { detail.visible.toggle() } label: {
-                    Text(badge).lineLimit(1)
+                    HStack(spacing: 3) {
+                        Text(badge).lineLimit(1)
+                        Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
+                    }
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(theme.textMuted)
                     .padding(.horizontal, 8)
@@ -522,8 +532,16 @@ struct AgentQuotaCardView: View {
             case .active:
                 VStack(spacing: 11) {
                     ForEach(snapshot.panelWindows) { window in
-                        QuotaWindowRowView(window: window, showUsed: showUsed, theme: theme, now: now)
+                        QuotaWindowRowView(window: window, showUsed: showUsed, theme: theme, now: now,
+                                           muted: snapshot.stale(at: now, interval: interval))
                     }
+                }
+                if let issue = snapshot.issue {
+                    if snapshot.requiresLogin {
+                        Text("上次读数 · " + QuotaTimeFormatter.age(snapshot.updatedAt, now: now))
+                            .font(.system(size: 11)).foregroundStyle(theme.textMuted)
+                    }
+                    recovery(issue, hasReading: true)
                 }
 
             case .needsSetup(let hint, let action):
@@ -555,16 +573,7 @@ struct AgentQuotaCardView: View {
                     .foregroundStyle(theme.textMuted)
 
             case .error(let message):
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(theme.healthText(for: .critical))
-                        .padding(.top, 1)
-                    Text(message)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(theme.errorText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                recovery(message, hasReading: false)
             }
         }
         .padding(13)
@@ -575,6 +584,29 @@ struct AgentQuotaCardView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .shadow(color: theme.cardShadowColor, radius: 3.5, x: 0, y: 1.5)
+    }
+
+    private func recovery(_ message: String, hasReading: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(message)
+                .font(.system(size: 11.5))
+                .foregroundStyle(hasReading || snapshot.requiresLogin ? theme.textSecondary : theme.errorText)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                if let action = snapshot.recoveryAction {
+                    Button(actionTitle(for: action)) { onAction(action) }
+                }
+                if let until = snapshot.retryAfter, until > now {
+                    Text("\(Int(ceil(until.timeIntervalSince(now) / 60))) 分钟后可重试").foregroundStyle(theme.textMuted)
+                } else {
+                    Button(busy ? "正在检查…" : "重试", action: refresh)
+                        .disabled(busy)
+                        .accessibilityLabel("重试查询\(snapshot.name)")
+                }
+            }
+            .buttonStyle(.link)
+            .font(.system(size: 11.5, weight: .medium))
+        }
     }
 
     private var cardBorderColor: Color {
@@ -592,6 +624,8 @@ struct AgentQuotaCardView: View {
             return "一键开启实时额度同步"
         case .copyCommand(let title, _):
             return title
+        case .openSettings(.credentials):
+            return "密钥与代理"
         case .openSettings:
             return "前往设置配置"
         }
@@ -603,6 +637,7 @@ struct QuotaWindowRowView: View {
     let showUsed: Bool
     let theme: ThemePalette
     var now = Date()
+    var muted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5.5) {
@@ -615,28 +650,27 @@ struct QuotaWindowRowView: View {
 
                 Text(window.formattedPrimaryValue(showUsed: showUsed, now: now))
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(window.expired(at: now) ? theme.textMuted : theme.healthText(for: window.health))
+                    .foregroundStyle(muted || window.expired(at: now) ? theme.textMuted : theme.healthText(for: window.health))
             }
 
-            GeometryReader { geo in
-                let progress = window.expired(at: now) ? 0.0 : min(max(window.barProgress(showUsed: showUsed), 0), 1)
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(theme.track)
-                        .frame(height: 6)
-
-                    Capsule()
-                        .fill(theme.healthColor(for: window.health))
-                        .frame(width: max(progress > 0 ? 6 : 0, geo.size.width * progress), height: 6)
+            if !window.isUnlimited {
+                GeometryReader { geo in
+                    let progress = window.expired(at: now) ? 0.0 : min(max(window.barProgress(showUsed: showUsed), 0), 1)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(theme.track).frame(height: 6)
+                        Capsule()
+                            .fill(muted ? theme.textMuted : theme.healthColor(for: window.health))
+                            .frame(width: max(progress > 0 ? 6 : 0, geo.size.width * progress), height: 6)
+                    }
                 }
-            }
-            .frame(height: 6)
+                .frame(height: 6)
 
-            if let metaLine = metadataLine {
-                Text(metaLine)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(theme.textMuted)
-                    .help(window.resetsAt.map { QuotaTimeFormatter.absolute($0) + " 重置" } ?? metaLine)
+                if let metaLine = metadataLine {
+                    Text(metaLine)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(theme.textMuted)
+                        .help(window.resetsAt.map { QuotaTimeFormatter.absolute($0) + " 重置" } ?? metaLine)
+                }
             }
         }
     }

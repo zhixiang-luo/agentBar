@@ -14,7 +14,8 @@
 3. **Services（基础设施）**
    - `ConfigStore`: 读写 `~/.config/agentbar/config.json`、`providers.json` 与 `cache/`。
    - `ClaudeHookInstaller`: 一键为 `~/.claude/settings.json` 安装/卸载官方 `statusLine` 采集脚本（保留用户原有脚本并链式透传，零 Token 消耗、不触发 429）。
-   - `HTTPClient` & `ShellRunner`: 使用 `URLSessionConfiguration.default` 自动继承 macOS 系统代理与环境变量代理，并支持自定义代理地址。
+   - `HTTPClient` 使用 `URLSessionConfiguration.default`，支持系统代理、环境变量和手动指定的代理。
+   - `ShellRunner` 直接执行 agy，关闭标准输入并将工作目录设为独立临时目录。反重力采集器查找手动设置、环境变量或系统静态代理，并通过子进程环境传递。
 4. **Views（macOS 原生毛玻璃纯中文界面）**
    - `AppTheme`: 定义亮/暗调色板、`NSVisualEffectView` 毛玻璃桥接（含顶部锚定窗口缩放防止展开收起留白）、`0.5pt` 发丝分隔线与极简开口仪表盘 Template 图标。
    - `MenuBarPopoverView`: `332pt` 宽极简弹窗，默认一屏展示 3 张卡片（`maxBodyHeight = 520pt`），超出自动出现滚动条，待接入平台默认折叠收纳。
@@ -25,7 +26,7 @@
 | 平台 | 数据采集方式 | 最高档会员（无 5h 限额）适配 |
 | :--- | :--- | :--- |
 | **Codex** | 优先读取 `~/.codex/auth.json` 实时拉取 `wham/usage`；离线降级扫描 `~/.codex/sessions/**/*.jsonl` 尾部 `rate_limits` | 优先显示可用的主窗口，点击徽标查看附加额度和 Credits |
-| **Antigravity（反重力）** | 优先读取 `~/.config/agentbar/cache/antigravity.json`，过期后优先调用兼容的 `agy usage --json` 或旧版 `agy --print /usage --output-format json` 并过滤第三方 Claude/GPT 组 | `5h` 桶缺失或 `disabled: true` 时自动展示 `周额度` + 其余有效桶（全部/月度额度） |
+| **Antigravity（反重力）** | 检查本地缓存，过期后只运行官方 `agy usage --json`（1.5.22+）。登录重试绕过缓存，网络故障按退避策略重试。主卡优先显示 Gemini，详情按模型组列出读数 | `5h` 桶缺失或 `disabled: true` 时自动展示 `周额度` + 其余有效桶（全部/月度额度） |
 | **Claude Code** | 官方 `statusLine` 钩子实时写入 `~/.config/agentbar/cache/claude-code.json` | 无 `five_hour` 时自动采集并展示 `seven_day`（周额度）与 `all`/`total`/`monthly`（全部额度） |
 | **DeepSeek** | 调用官方余额接口 `GET https://api.deepseek.com/user/balance`，区分明确的零余额与缺失字段 | 展示账户可用余额 + 充值/赠送明细 |
 | **Cursor** | 调用官方 Admin Spend API 或本地缓存 | 展示团队消费相对本机参考预算的比例 |

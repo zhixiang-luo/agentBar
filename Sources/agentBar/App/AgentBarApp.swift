@@ -21,8 +21,15 @@ enum AgentBarLauncher {
         let store = ConfigStore.shared
         let config = store.loadConfig()
         let custom = store.loadCustomProviders()
+        let selected = CommandLine.arguments.firstIndex(of: "--diagnose").flatMap {
+            CommandLine.arguments.dropFirst($0 + 1).first
+        }
         let providers = ProviderRegistry.activeProviders(config: config, customConfigs: custom)
-        let context = ProviderContext(config: config, store: store)
+            .filter { selected == nil || $0.descriptor.id == selected }
+        guard !providers.isEmpty else {
+            print("未找到匹配的已启用平台。")
+            return
+        }
 
         print("== agentBar 本机诊断报告 ==")
         print("外观主题：\(config.appearanceMode.title)")
@@ -31,6 +38,8 @@ enum AgentBarLauncher {
         print("")
 
         for provider in providers {
+            let live = provider.descriptor.id == "antigravity" && (selected != nil || store.antigravityLoginPaused || store.hasLegacyLoginPause)
+            let context = ProviderContext(config: config, store: store, bypassCache: live)
             let snap = await provider.fetch(context: context)
             switch snap.status {
             case .active:
@@ -41,6 +50,7 @@ enum AgentBarLauncher {
                 }.joined(separator: " | ")
                 let state = snap.stale(at: Date(), interval: config.refreshIntervalMinutes) || snap.hasExpiredWindow(at: Date()) ? "待同步" : "已同步"
                 print("[\(state)] \(snap.name)（\(snap.badge) · \(snap.sourceLabel)）：\(items)")
+                if let reason = snap.issue { print("  \(reason)") }
             case .needsSetup(let hint, _):
                 print("[待接入] \(snap.name)（\(snap.badge)）：\(hint)")
             case .unavailable(let reason):

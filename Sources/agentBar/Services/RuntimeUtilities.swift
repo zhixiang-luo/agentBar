@@ -37,16 +37,25 @@ enum ShellRunner {
     }
 
     static func runShell(_ command: String, timeout: TimeInterval = 8.0) async -> ShellResult {
+        await runExecutable("/bin/zsh", arguments: ["-lc", command], timeout: timeout)
+    }
+
+    static func runExecutable(_ executable: String, arguments: [String], timeout: TimeInterval,
+                              environment: [String: String] = [:], workingDirectory: URL? = nil) async -> ShellResult {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-                process.arguments = ["-lc", command]
+                process.executableURL = URL(fileURLWithPath: executable)
+                process.arguments = arguments
+                if let workingDirectory {
+                    process.currentDirectoryURL = workingDirectory
+                    process.standardInput = FileHandle.nullDevice
+                }
 
                 var env = ProcessInfo.processInfo.environment
                 let existingPath = env["PATH"] ?? "/usr/bin:/bin"
                 env["PATH"] = (standardSearchPaths + [existingPath]).joined(separator: ":")
-                process.environment = env
+                process.environment = env.merging(environment) { _, override in override }
 
                 let outPipe = Pipe()
                 let errPipe = Pipe()
@@ -119,7 +128,7 @@ enum HTTPClient {
         return URLSession(configuration: config)
     }
 
-    private static func resolveProxyURL(explicit: String) -> String {
+    static func resolveProxyURL(explicit: String) -> String {
         let trimmed = explicit.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { return trimmed }
         let env = ProcessInfo.processInfo.environment
@@ -225,12 +234,12 @@ actor CLIVersions {
         return String(output[match])
     }
 
-    func version(_ executable: String) async -> String? {
+    func version(_ executable: String, environment: [String: String] = [:], workingDirectory: URL? = nil) async -> String? {
         let url = URL(fileURLWithPath: executable).resolvingSymlinksInPath()
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
         if let (previous, value) = cache[url.path], previous == modified { return value }
-        let escaped = executable.replacingOccurrences(of: "'", with: "'\\''")
-        let result = await ShellRunner.runShell("'\(escaped)' --version", timeout: 3)
+        let result = await ShellRunner.runExecutable(executable, arguments: ["--version"], timeout: 5,
+                                                     environment: environment, workingDirectory: workingDirectory)
         guard result.exitCode == 0, let version = Self.parse(result.stdout) else { return nil }
         cache[url.path] = (modified, version)
         return version

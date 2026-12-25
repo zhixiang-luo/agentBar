@@ -106,6 +106,7 @@ struct QuotaWindow: Identifiable, Codable, Equatable {
 
     func formattedPrimaryValue(showUsed: Bool, now: Date = Date()) -> String {
         guard !expired(at: now) else { return "待同步" }
+        if isUnlimited { return "无限额度" }
         switch kind {
         case .percentage:
             let number = showUsed ? usedPercent : remainingPercent
@@ -117,6 +118,8 @@ struct QuotaWindow: Identifiable, Codable, Equatable {
             return String(format: "%@%.2f", symbol, amount)
         }
     }
+
+    var isUnlimited: Bool { id == "codex-credits-unlimited" }
 
     func barProgress(showUsed: Bool) -> Double {
         switch kind {
@@ -171,11 +174,18 @@ struct AgentQuotaSnapshot: Identifiable, Equatable {
     let updatedAt: Date
     let isInstalled: Bool
     var issue: String? = nil
+    var requiresLogin = false
+    var recoveryAction: SetupAction? = nil
     var retryAfter: Date? = nil
     var unverified = false
     var accountKey: String? = nil
 
     var panelWindows: [QuotaWindow] {
+        if id == "antigravity" {
+            let main = windows.filter { !$0.id.hasPrefix("agy-extra-") }
+            // An account with only third-party windows still gets explicitly labelled readings.
+            return main.isEmpty ? windows : main
+        }
         guard id == "codex" else { return windows }
         let main = windows.filter { $0.id == "codex-primary" || $0.id == "codex-secondary" }
         return main.isEmpty ? windows : main
