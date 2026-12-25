@@ -216,7 +216,7 @@ func TestClaudePathsAndQuoting(t *testing.T) {
 	}
 	exe := filepath.Join(filepath.Dir(path), "O'Brien & Apps", "agentBar.exe")
 	cmd, err := claudeCommand(exe)
-	if err != nil || !strings.Contains(cmd, "O''Brien & Apps/agentBar.exe' --claude-statusline") ||
+	if err != nil || !strings.Contains(cmd, "O''Brien & Apps/agentBar.exe' --claude-statusline | Out-Null") ||
 		strings.Contains(cmd, "\\") || !strings.Contains(cmd, "ReadToEnd()") {
 		t.Fatalf("unsafe executable path: %v", err)
 	}

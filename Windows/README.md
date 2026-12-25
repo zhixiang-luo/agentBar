@@ -35,4 +35,4 @@ go test -v ./...
 (Start-Process .\agentBar.exe -ArgumentList '--self-test' -Wait -PassThru).ExitCode
 ```
 
-完整的状态栏测试还需要 Git for Windows。自检会创建隐藏窗口、图标和各语言菜单，随后退出。返回 0 表示成功，14 表示系统未接受托盘图标，例如无 Explorer 桌面的会话。自检不查询账号。跨平台构建脚本见 [package-windows.sh](../scripts/package-windows.sh)。
+完整的状态栏测试还需要 Git for Windows。自检会创建隐藏窗口、图标和各语言菜单，随后退出。返回 0 表示成功，14 表示系统未接受托盘图标，16 表示当前桌面没有 Explorer 任务栏。自检不查询账号。跨平台构建脚本见 [package-windows.sh](../scripts/package-windows.sh)。

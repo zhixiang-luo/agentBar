@@ -150,7 +150,9 @@ func claudeSettingsPath() (string, error) {
 // stdin, never as a process argument. Avoid interpolation by either shell.
 const (
 	claudePrefix = "powershell.exe -NoLogo -NoProfile -NonInteractive -Command \"[Console]::In.ReadToEnd() | & '"
-	claudeSuffix = "' --claude-statusline\""
+	// PowerShell can detach a GUI executable at the end of a pipeline.
+	// Make it an intermediate stage so stdin closes and the shell waits.
+	claudeSuffix = "' --claude-statusline | Out-Null\""
 )
 
 func claudeCommand(exe string) (string, error) {

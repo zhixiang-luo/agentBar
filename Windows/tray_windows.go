@@ -381,8 +381,22 @@ func runTray(test bool) int {
 		}
 		a.updateTip()
 		if !a.visible {
-			resultCode = 14
-		} // noninteractive runners may have no Explorer session
+			// A process in another session can see explorer.exe in the
+			// process list but has no shell tray on its own desktop.
+			tray, _, _ := user32.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(wide("Shell_TrayWnd"))), 0)
+			if tray == 0 {
+				resultCode = 16
+			} else {
+				// Explorer can still be starting up on a fresh login.
+				for attempt := 0; attempt < 5 && !a.visible; attempt++ {
+					time.Sleep(time.Second)
+					a.updateTip()
+				}
+				if !a.visible {
+					resultCode = 14
+				}
+			}
+		}
 		post.Call(hwnd, wmClose, 0, 0)
 	} else {
 		a.refresh(false)

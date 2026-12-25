@@ -31,14 +31,16 @@ jobs:
           go-version: stable
           cache: false
       - run: go vet ./...
-      - run: go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.exe .
+      - id: build
+        run: go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.exe .
         env:
           CGO_ENABLED: '0'
       - name: Check native window, tray icon and all language menus
         run: |
           $p = Start-Process -FilePath .\agentBar.exe -ArgumentList '--self-test' -Wait -PassThru
-          if ($p.ExitCode -eq 14 -and !(Get-Process explorer -ErrorAction SilentlyContinue)) {
-            Write-Warning 'No Explorer session. Window, icon and menus passed. Shell tray insertion unverified.'
+          if ($p.ExitCode -eq 16) {
+            Write-Host "Runner session $((Get-Process -Id $PID).SessionId). Explorer sessions $((Get-Process explorer -ErrorAction SilentlyContinue).SessionId)"
+            Write-Warning 'No Shell_TrayWnd on the runner desktop. Window, icon and menus passed. Shell tray insertion unverified.'
           } elseif ($p.ExitCode -ne 0) {
             throw "Tray self-test returned $($p.ExitCode)"
           } else {
@@ -46,6 +48,7 @@ jobs:
           }
           Get-FileHash .\agentBar.exe -Algorithm SHA256 | Format-List
       - name: Test providers, settings and both Windows status line shells
+        if: "!cancelled() && steps.build.outcome == 'success'"
         run: |
           $env:AGENTBAR_TEST_EXE = (Resolve-Path .\agentBar.exe).Path
           go test -v -count=1 ./...
