@@ -38,12 +38,10 @@ jobs:
       - name: Check native window, tray icon and all language menus
         run: |
           $p = Start-Process -FilePath .\agentBar.exe -ArgumentList '--self-test' -Wait -PassThru
-          if ($p.ExitCode -eq 16) {
-            Write-Host "Runner session $((Get-Process -Id $PID).SessionId). Explorer sessions $((Get-Process explorer -ErrorAction SilentlyContinue).SessionId)"
-            Write-Warning 'No Shell_TrayWnd on the runner desktop. Window, icon and menus passed. Shell tray insertion unverified.'
-          } elseif ($p.ExitCode -eq 14) {
-            ./check-tray.ps1
-            throw 'Could not register notification icon'
+          if ($p.ExitCode -eq 17) {
+            $control = ./check-tray.ps1
+            if ($control -ne $false) { throw 'Only agentBar failed tray registration' }
+            Write-Warning 'Desktop rejected both stock and application icons. The fallback menu window passed, tray insertion remains unverified.'
           } elseif ($p.ExitCode -ne 0) {
             throw "Tray self-test returned $($p.ExitCode)"
           } else {

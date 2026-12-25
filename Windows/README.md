@@ -8,6 +8,8 @@
 2. 解压到自己的固定目录，双击 `agentBar.exe`。程序仅在任务栏通知区域显示图标，找不到时展开隐藏图标。便携预览版未做代码签名。请核对发布页的 SHA256SUMS.txt。
 3. 左键或右键点击托盘图标。每 3 分钟自动刷新，也可手动刷新。点平台或额度行查看读数与重置时间，时间按本机时区显示。选择「语言」可切换 10 种语言，默认简体中文。选择「退出」会关闭程序。
 
+如果系统拒绝注册托盘图标，agentBar 会显示小窗口，点击「打开菜单」可以操作相同的菜单。托盘恢复后窗口会自动隐藏。
+
 | 平台 | 首次使用 | 额度来源 |
 | --- | --- | --- |
 | Codex | 安装支持 app-server 的 Codex CLI，在终端完成订阅账号登录。 | 启动本地 `codex app-server` 并请求 `account/rateLimits/read`。只显示账号实际返回的窗口。 |
@@ -35,4 +37,4 @@ go test -v ./...
 (Start-Process .\agentBar.exe -ArgumentList '--self-test' -Wait -PassThru).ExitCode
 ```
 
-完整的状态栏测试还需要 Git for Windows。自检会创建隐藏窗口、图标和各语言菜单，随后退出。返回 0 表示成功，14 表示系统未接受托盘图标，16 表示当前桌面没有 Explorer 任务栏。自检不查询账号。跨平台构建脚本见 [package-windows.sh](../scripts/package-windows.sh)。
+完整的状态栏测试还需要 Git for Windows。自检会创建隐藏窗口、图标和各语言菜单，随后退出。返回 0 表示成功，14 表示备用窗口失败，17 表示系统未接受托盘图标但备用窗口可用。自检不查询账号。跨平台构建脚本见 [package-windows.sh](../scripts/package-windows.sh)。

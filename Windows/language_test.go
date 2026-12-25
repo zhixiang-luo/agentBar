@@ -10,7 +10,7 @@ func TestTrayTranslations(t *testing.T) {
 	if got := strings.Join(languages, ","); got != "zh-Hans,zh-Hant,en,ja,ko,es,fr,de,pt-BR,ru" {
 		t.Fatalf("unexpected language order: %q", got)
 	}
-	keys := strings.Fields(`native language refresh refreshing quit install uninstall installConfirm
+	keys := strings.Fields(`native menu language refresh refreshing quit install uninstall installConfirm
         uninstallConfirm hookError saved saveError login missing error pending update setup stale
         5h week day month remaining reset updated antigravity`)
 	for _, key := range keys {

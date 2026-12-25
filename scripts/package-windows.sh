@@ -20,4 +20,11 @@ for arch in amd64 arm64; do
   (cd "$folder" && zip -X -q - agentBar.exe LICENSE.txt README.txt > "$package")
   unzip -tq "$package"
 done
-(cd "$out" && shasum -a 256 agentBar-v"$version"-windows-{x64,arm64}.zip > SHA256SUMS-windows.txt)
+(
+  cd "$out"
+  files=(agentBar-v"$version"-windows-{x64,arm64}.zip)
+  shasum -a 256 "${files[@]}" > SHA256SUMS-windows.txt
+  if [[ -f agentBar-v"$version"-macos.dmg && -f agentBar-v"$version"-macos.zip ]]; then
+    shasum -a 256 agentBar-v"$version"-macos.{dmg,zip} "${files[@]}" > SHA256SUMS.txt
+  fi
+)

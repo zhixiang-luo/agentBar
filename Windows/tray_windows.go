@@ -85,6 +85,8 @@ type trayApp struct {
 	results           chan result
 	visible, menuOpen bool
 	workers           sync.WaitGroup
+	fallback          uintptr
+	fallbackShown     bool
 	testAttempts      int
 	testExit          int
 }
@@ -129,6 +131,40 @@ func (a *trayApp) updateTip() {
 	if !a.visible {
 		a.visible = a.notify(0) || a.notify(1)
 	}
+	if !a.visible {
+		lines[0] = translate(a.language, "menu") + "  ▾"
+		a.showFallback(strings.Join(lines, "\r\n"))
+	} else if a.fallbackShown {
+		user32.NewProc("ShowWindow").Call(a.icon.window, 0)
+		a.fallbackShown = false
+	}
+}
+
+// Keep the menu reachable on remote or restricted desktops where Explorer
+// rejects both the app and system tray icons. Hide the window on recovery.
+func (a *trayApp) showFallback(text string) {
+	if a.fallback == 0 {
+		var rect [4]int32
+		user32.NewProc("GetClientRect").Call(a.icon.window, uintptr(unsafe.Pointer(&rect)))
+		a.fallback, _, _ = user32.NewProc("CreateWindowExW").Call(0, uintptr(unsafe.Pointer(wide("BUTTON"))), 0,
+			0x50012000, 0, 0, uintptr(rect[2]), uintptr(rect[3]), a.icon.window, 500, 0, 0)
+		if a.fallback == 0 {
+			return
+		}
+		font, _, _ := syscall.NewLazyDLL("gdi32.dll").NewProc("GetStockObject").Call(17)
+		user32.NewProc("SendMessageW").Call(a.fallback, 0x30, font, 1)
+	}
+	user32.NewProc("SetWindowTextW").Call(a.fallback, uintptr(unsafe.Pointer(wide(text))))
+	if !a.fallbackShown {
+		user32.NewProc("ShowWindow").Call(a.icon.window, 4)
+		a.fallbackShown = true
+	}
+}
+
+func (a *trayApp) fallbackReady() bool {
+	shown, _, _ := user32.NewProc("IsWindowVisible").Call(a.fallback)
+	length, _, _ := user32.NewProc("GetWindowTextLengthW").Call(a.fallback)
+	return shown != 0 && length != 0
 }
 
 func (a *trayApp) refresh(manual bool) {
@@ -294,6 +330,10 @@ func (a *trayApp) consumeResults() {
 func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	a := active
 	switch msg {
+	case 0x111: // WM_COMMAND, BN_CLICKED
+		if wParam == 500 && lParam == a.fallback {
+			a.show()
+		}
 	case wmTray:
 		switch lParam & 0xffff {
 		case 0x202, 0x205, 0x7b, 0x400, 0x401:
@@ -307,9 +347,8 @@ func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 				user32.NewProc("KillTimer").Call(hwnd, 3)
 				if !a.visible {
 					a.testExit = 14
-					tray, _, _ := user32.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(wide("Shell_TrayWnd"))), 0)
-					if tray == 0 {
-						a.testExit = 16
+					if a.fallbackReady() {
+						a.testExit = 17
 					}
 				}
 				post.Call(hwnd, wmClose, 0, 0)
@@ -376,7 +415,15 @@ func runTray(test bool) int {
 	if atom == 0 {
 		return 11
 	}
-	hwnd, _, _ := user32.NewProc("CreateWindowExW").Call(0, atom, uintptr(unsafe.Pointer(wide("agentBar"))), 0, 0, 0, 0, 0, 0, 0, instance, 0)
+	// Caption + close/minimize controls. Initially hidden on normal desktops.
+	dpi := uintptr(96)
+	if proc := user32.NewProc("GetDpiForSystem"); proc.Find() == nil {
+		dpi, _, _ = proc.Call()
+	}
+	if dpi < 96 {
+		dpi = 96
+	}
+	hwnd, _, _ := user32.NewProc("CreateWindowExW").Call(0, atom, uintptr(unsafe.Pointer(wide("agentBar"))), 0x00CA0000, 0x80000000, 0, 410*dpi/96, 174*dpi/96, 0, 0, instance, 0)
 	if hwnd == 0 {
 		return 12
 	}
@@ -394,6 +441,11 @@ func runTray(test bool) int {
 				return 13
 			}
 			destroyMenu.Call(menu)
+		}
+		// Also exercise the fallback even on a desktop with a working tray.
+		a.showFallback(translate(a.language, "menu"))
+		if !a.fallbackReady() {
+			return 14
 		}
 		// Pump messages while waiting for Explorer, including TaskbarCreated.
 		if timer, _, _ := user32.NewProc("SetTimer").Call(hwnd, 3, 400, 0); timer == 0 {

@@ -6,6 +6,7 @@ import "strings"
 var languages = []string{"zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "fr", "de", "pt-BR", "ru"}
 
 var trayStrings = map[string][10]string{
+	"menu":       {"打开菜单", "開啟選單", "Open menu", "メニューを開く", "메뉴 열기", "Abrir menú", "Ouvrir le menu", "Menü öffnen", "Abrir menu", "Открыть меню"},
 	"native":     {"简体中文", "繁體中文", "English", "日本語", "한국어", "Español", "Français", "Deutsch", "Português (Brasil)", "Русский"},
 	"language":   {"语言", "語言", "Language", "言語", "언어", "Idioma", "Langue", "Sprache", "Idioma", "Язык"},
 	"refresh":    {"立即刷新", "立即重新整理", "Refresh now", "今すぐ更新", "지금 새로 고침", "Actualizar ahora", "Actualiser maintenant", "Jetzt aktualisieren", "Atualizar agora", "Обновить сейчас"},

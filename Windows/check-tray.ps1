@@ -16,7 +16,7 @@ public static class ShellControl {
     public static bool Test() {
         uint pid;
         GetWindowThreadProcessId(FindWindowW("Shell_TrayWnd",null),out pid);
-        Console.WriteLine("Shell owner: " + System.Diagnostics.Process.GetProcessById((int)pid).ProcessName);
+        if (pid != 0) Console.WriteLine("Shell owner: " + System.Diagnostics.Process.GetProcessById((int)pid).ProcessName);
         var none=IntPtr.Zero;
         var hwnd=CreateWindowExW(0,"STATIC","Tray check",0,0,0,0,0,none,none,none,none);
         var data=new IconData { Size=976, Hwnd=hwnd, ID=42, Flags=2, Icon=LoadIconW(none,(IntPtr)32512) };
