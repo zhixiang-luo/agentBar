@@ -85,6 +85,8 @@ type trayApp struct {
 	results           chan result
 	visible, menuOpen bool
 	workers           sync.WaitGroup
+	testAttempts      int
+	testExit          int
 }
 type result struct {
 	id    int
@@ -125,7 +127,7 @@ func (a *trayApp) updateTip() {
 		a.visible = false
 	}
 	if !a.visible {
-		a.visible = a.notify(0)
+		a.visible = a.notify(0) || a.notify(1)
 	}
 }
 
@@ -298,7 +300,21 @@ func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 			a.show()
 		}
 	case wmTimer:
-		if wParam == 1 {
+		if wParam == 3 {
+			a.testAttempts++
+			a.updateTip()
+			if a.visible || a.testAttempts >= 15 {
+				user32.NewProc("KillTimer").Call(hwnd, 3)
+				if !a.visible {
+					a.testExit = 14
+					tray, _, _ := user32.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(wide("Shell_TrayWnd"))), 0)
+					if tray == 0 {
+						a.testExit = 16
+					}
+				}
+				post.Call(hwnd, wmClose, 0, 0)
+			}
+		} else if wParam == 1 {
 			a.refresh(false)
 		} else {
 			a.consumeResults()
@@ -365,7 +381,7 @@ func runTray(test bool) int {
 		return 12
 	}
 	a.icon = iconData{size: uint32(unsafe.Sizeof(iconData{})), window: hwnd, id: 1, flags: 7, callback: wmTray, icon: icon}
-	resultCode := 0
+
 	if test {
 		// Exercise the same native menu and window paths without reading any user data.
 		a.readings[codex] = Reading{Windows: []Window{{"5h", 71, time.Now().Add(time.Hour)}}}
@@ -379,25 +395,11 @@ func runTray(test bool) int {
 			}
 			destroyMenu.Call(menu)
 		}
-		a.updateTip()
-		if !a.visible {
-			// A process in another session can see explorer.exe in the
-			// process list but has no shell tray on its own desktop.
-			tray, _, _ := user32.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(wide("Shell_TrayWnd"))), 0)
-			if tray == 0 {
-				resultCode = 16
-			} else {
-				// Explorer can still be starting up on a fresh login.
-				for attempt := 0; attempt < 5 && !a.visible; attempt++ {
-					time.Sleep(time.Second)
-					a.updateTip()
-				}
-				if !a.visible {
-					resultCode = 14
-				}
-			}
+		// Pump messages while waiting for Explorer, including TaskbarCreated.
+		if timer, _, _ := user32.NewProc("SetTimer").Call(hwnd, 3, 400, 0); timer == 0 {
+			return 15
 		}
-		post.Call(hwnd, wmClose, 0, 0)
+
 	} else {
 		a.refresh(false)
 		user32.NewProc("SetTimer").Call(hwnd, 1, 180000, 0)
@@ -418,15 +420,18 @@ func runTray(test bool) int {
 		translateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		dispatch.Call(uintptr(unsafe.Pointer(&msg)))
 	}
-	return resultCode
+	return a.testExit
 }
 
 func main() {
 	if len(os.Args) == 2 {
 		switch os.Args[1] {
 		case "--claude-statusline":
-			if claudeStatusLine(os.Stdin) != nil {
-				os.Exit(1)
+			if err := claudeStatusLine(os.Stdin); err != nil {
+				if err == errClaudeData {
+					os.Exit(21)
+				}
+				os.Exit(22)
 			}
 			return
 		case "--self-test":

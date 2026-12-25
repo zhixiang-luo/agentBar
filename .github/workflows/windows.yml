@@ -41,6 +41,9 @@ jobs:
           if ($p.ExitCode -eq 16) {
             Write-Host "Runner session $((Get-Process -Id $PID).SessionId). Explorer sessions $((Get-Process explorer -ErrorAction SilentlyContinue).SessionId)"
             Write-Warning 'No Shell_TrayWnd on the runner desktop. Window, icon and menus passed. Shell tray insertion unverified.'
+          } elseif ($p.ExitCode -eq 14) {
+            ./check-tray.ps1
+            throw 'Could not register notification icon'
           } elseif ($p.ExitCode -ne 0) {
             throw "Tray self-test returned $($p.ExitCode)"
           } else {

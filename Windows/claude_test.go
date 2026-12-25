@@ -216,8 +216,8 @@ func TestClaudePathsAndQuoting(t *testing.T) {
 	}
 	exe := filepath.Join(filepath.Dir(path), "O'Brien & Apps", "agentBar.exe")
 	cmd, err := claudeCommand(exe)
-	if err != nil || !strings.Contains(cmd, "O''Brien & Apps/agentBar.exe' --claude-statusline | Out-Null") ||
-		strings.Contains(cmd, "\\") || !strings.Contains(cmd, "ReadToEnd()") {
+	if err != nil || !strings.Contains(cmd, "O''Brien & Apps/agentBar.exe'") ||
+		strings.Contains(cmd, "\\") || !strings.Contains(cmd, "OpenStandardInput()") || !strings.Contains(cmd, "WaitForExit()") {
 		t.Fatalf("unsafe executable path: %v", err)
 	}
 	for _, dir := range []string{"$HOME", "\x60echo\x60", "a\nb", "a\"b", "a’b"} {
@@ -281,6 +281,17 @@ func TestWindowsHookCommand(t *testing.T) {
 		t.Fatal("test requires an empty cache")
 	}
 
+	t.Run("direct", func(t *testing.T) {
+		run := exec.CommandContext(ctx, exe, "--claude-statusline")
+		run.Dir = root
+		run.Stdin = strings.NewReader("{\"rate_limits\":{\"five_hour\":{\"used_percentage\":0}}}")
+		if err := run.Run(); err != nil {
+			t.Fatalf("direct pipe failed: %v", err)
+		}
+		if _, err := os.Stat(cache); err != nil {
+			t.Fatal("direct status line did not create cache")
+		}
+	})
 	bash := filepath.Join(os.Getenv("ProgramFiles"), "Git", "bin", "bash.exe")
 	for i, shell := range []struct {
 		name string

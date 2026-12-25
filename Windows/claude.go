@@ -63,7 +63,7 @@ func claudeStatusLine(r io.Reader) error {
 	var input struct {
 		Limits claudeLimits `json:"rate_limits"`
 	}
-	if err != nil || len(data) > maxBytes || json.Unmarshal(data, &input) != nil || input.Limits.validate() != nil {
+	if err != nil || len(data) > maxBytes || json.Unmarshal(bytes.TrimPrefix(data, []byte("\uFEFF")), &input) != nil || input.Limits.validate() != nil {
 		return errClaudeData
 	}
 	if input.Limits.Five == nil && input.Limits.Week == nil {
@@ -149,10 +149,20 @@ func claudeSettingsPath() (string, error) {
 // Git Bash and PowerShell both accept this outer command. Pass the input on
 // stdin, never as a process argument. Avoid interpolation by either shell.
 const (
-	claudePrefix = "powershell.exe -NoLogo -NoProfile -NonInteractive -Command \"[Console]::In.ReadToEnd() | & '"
-	// PowerShell can detach a GUI executable at the end of a pipeline.
-	// Make it an intermediate stage so stdin closes and the shell waits.
-	claudeSuffix = "' --claude-statusline | Out-Null\""
+	// Explicitly redirect the raw pipe. Windows PowerShell can detach a GUI
+	// program or discard its stdin when invoking it as a native pipeline stage.
+	// Get-Variable keeps the command free of shell-specific dollar expansions.
+	procRef      = "(Get-Variable agentBarProcess -ValueOnly)"
+	claudePrefix = "powershell.exe -NoLogo -NoProfile -NonInteractive -Command \"" +
+		"Set-Variable agentBarProcess ([Diagnostics.Process]::new()); " +
+		procRef + ".StartInfo.FileName = '"
+	claudeSuffix = "'; " +
+		procRef + ".StartInfo.Arguments = '--claude-statusline'; " +
+		procRef + ".StartInfo.UseShellExecute = [bool]0; " +
+		procRef + ".StartInfo.RedirectStandardInput = [bool]1; " +
+		"[void]" + procRef + ".Start(); " +
+		"[Console]::OpenStandardInput().CopyTo(" + procRef + ".StandardInput.BaseStream); " +
+		procRef + ".StandardInput.Close(); " + procRef + ".WaitForExit(); exit " + procRef + ".ExitCode\""
 )
 
 func claudeCommand(exe string) (string, error) {
