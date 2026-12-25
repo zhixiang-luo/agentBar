@@ -6,3 +6,4 @@ dist/
 *.xcworkspace
 xcuserdata/
 DerivedData/
+Windows/*.exe

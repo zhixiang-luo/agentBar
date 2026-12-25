@@ -1,0 +1,427 @@
+// agentBar uses a hidden top-level window so Explorer can broadcast TaskbarCreated.
+package main
+
+import (
+	"context"
+	_ "embed"
+	"os"
+	"runtime"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+//go:embed tray.png
+var iconPNG []byte
+
+var (
+	user32      = syscall.NewLazyDLL("user32.dll")
+	kernel32    = syscall.NewLazyDLL("kernel32.dll")
+	notifyIcon  = syscall.NewLazyDLL("shell32.dll").NewProc("Shell_NotifyIconW")
+	defaultProc = user32.NewProc("DefWindowProcW")
+	post        = user32.NewProc("PostMessageW")
+	destroyMenu = user32.NewProc("DestroyMenu")
+	appendMenu  = user32.NewProc("AppendMenuW")
+	active      *trayApp // UI thread only
+)
+
+const (
+	wmTray       = 0x8001
+	wmReading    = 0x8002
+	wmTimer      = 0x113
+	wmDestroy    = 2
+	wmClose      = 0x10
+	menuRefresh  = 1
+	menuHook     = 2
+	menuExit     = 3
+	menuLanguage = 10
+	menuDetails  = 100
+	separator    = 0x800
+	disabled     = 0x3
+	checked      = 0x8
+	popup        = 0x10
+)
+
+type point struct{ X, Y int32 }
+type message struct {
+	window         uintptr
+	id             uint32
+	wParam, lParam uintptr
+	tick           uint32
+	cursor         point
+	reserved       uint32
+}
+type windowClass struct {
+	size, style                        uint32
+	proc                               uintptr
+	classExtra, windowExtra            int32
+	instance, icon, cursor, background uintptr
+	menu, name                         *uint16
+	smallIcon                          uintptr
+}
+type iconData struct {
+	size                uint32
+	window              uintptr
+	id, flags, callback uint32
+	icon                uintptr
+	tip                 [128]uint16
+	state, mask         uint32
+	info                [256]uint16
+	timeout             uint32
+	title               [64]uint16
+	infoFlags           uint32
+	guid                [16]byte
+	balloon             uintptr
+}
+type trayApp struct {
+	ctx               context.Context
+	icon              iconData
+	taskbar           uintptr
+	language          string
+	readings          [providerCount]Reading
+	fetching          [providerCount]bool
+	results           chan result
+	visible, menuOpen bool
+	workers           sync.WaitGroup
+}
+type result struct {
+	id    int
+	value Reading
+}
+
+func wide(s string) *uint16 {
+	w, _ := syscall.UTF16PtrFromString(s)
+	return w
+}
+
+func (a *trayApp) notify(operation uintptr) bool {
+	ok, _, _ := notifyIcon.Call(operation, uintptr(unsafe.Pointer(&a.icon)))
+	return ok != 0
+}
+
+func (a *trayApp) updateTip() {
+	lines := []string{"agentBar"}
+	for id, r := range a.readings {
+		if r.Status != "" {
+			continue
+		}
+		for _, w := range r.Windows {
+			if w.Reset.IsZero() || w.Reset.After(time.Now()) {
+				lines = append(lines, providerName(a.language, id)+" · "+safeLabel(translate(a.language, w.Label))+" "+translate(a.language, "remaining")+" "+percent(w.Remaining))
+				break
+			}
+		}
+	}
+	tip, _ := syscall.UTF16FromString(strings.Join(lines, "\n"))
+	prior := a.icon.tip
+	clear(a.icon.tip[:])
+	copy(a.icon.tip[:127], tip)
+	if a.visible && prior == a.icon.tip {
+		return
+	}
+	if a.visible && !a.notify(1) {
+		a.visible = false
+	}
+	if !a.visible {
+		a.visible = a.notify(0)
+	}
+}
+
+func (a *trayApp) refresh(manual bool) {
+	a.readings[claude] = fetchClaude()
+	for _, id := range []int{codex, antigravity} {
+		if a.fetching[id] || !retryAllowed(a.readings[id], manual) {
+			continue
+		}
+		a.fetching[id] = true
+		if len(a.readings[id].Windows) == 0 {
+			a.readings[id] = Reading{Status: "refreshing"}
+		}
+		a.workers.Add(1)
+		go func(id int, hwnd uintptr) {
+			defer a.workers.Done()
+			var r Reading
+			if id == codex {
+				r = fetchCodex(a.ctx)
+			} else {
+				r = fetchAntigravity(a.ctx)
+			}
+			select {
+			case a.results <- result{id, r}:
+				post.Call(hwnd, wmReading, 0, 0)
+			case <-a.ctx.Done():
+			}
+		}(id, a.icon.window)
+	}
+	a.updateTip()
+}
+
+func add(menu, flags, id uintptr, label string) bool {
+	s := strings.ReplaceAll(label, "&", "&&")
+	ok, _, _ := appendMenu.Call(menu, flags, id, uintptr(unsafe.Pointer(wide(s))))
+	return ok != 0
+}
+
+func (a *trayApp) buildMenu(installed bool) uintptr {
+	menu, _, _ := user32.NewProc("CreatePopupMenu").Call()
+	if menu == 0 {
+		return 0
+	}
+	good := true
+	tr := func(key string) string { return translate(a.language, key) }
+	row := func(flags, id uintptr, label string) {
+		if !add(menu, flags, id, label) {
+			good = false
+		}
+	}
+	now := time.Now()
+	for id, reading := range a.readings {
+		for _, line := range panelRows(a.language, id, reading, now) {
+			row(0, uintptr(menuDetails+id), line)
+		}
+		row(separator, 0, "")
+	}
+	if a.fetching[codex] || a.fetching[antigravity] {
+		row(disabled, 0, tr("refreshing"))
+	} else {
+		row(0, menuRefresh, tr("refresh"))
+	}
+	if installed {
+		row(0, menuHook, tr("uninstall"))
+	} else {
+		row(0, menuHook, tr("install"))
+	}
+	choices, _, _ := user32.NewProc("CreatePopupMenu").Call()
+	for i, lang := range languages {
+		var flags uintptr
+		if lang == a.language {
+			flags = checked
+		}
+		if !add(choices, flags, uintptr(menuLanguage+i), translate(lang, "native")) {
+			good = false
+		}
+	}
+	if choices == 0 || !add(menu, popup, choices, tr("language")+"  ·  "+tr("native")) {
+		destroyMenu.Call(choices)
+		good = false
+	}
+	row(separator, 0, "")
+	row(0, menuExit, tr("quit"))
+	if !good {
+		destroyMenu.Call(menu)
+		return 0
+	}
+	return menu
+}
+
+func (a *trayApp) dialog(body string, flags uintptr) uintptr {
+	answer, _, _ := user32.NewProc("MessageBoxW").Call(a.icon.window, uintptr(unsafe.Pointer(wide(body))), uintptr(unsafe.Pointer(wide("agentBar"))), flags)
+	return answer
+}
+
+func (a *trayApp) show() {
+	if a.menuOpen {
+		return
+	}
+	a.menuOpen = true
+	defer func() { a.menuOpen = false }()
+	a.readings[claude] = fetchClaude()
+	installed := claudeHookInstalled()
+	menu := a.buildMenu(installed)
+	if menu == 0 {
+		return
+	}
+	defer destroyMenu.Call(menu)
+	var p point
+	user32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&p)))
+	user32.NewProc("SetForegroundWindow").Call(a.icon.window)
+	// Return the command ID, accept either mouse button, align to the cursor.
+	id, _, _ := user32.NewProc("TrackPopupMenu").Call(menu, 0x100|0x02|0x08|0x20, uintptr(p.X), uintptr(p.Y), 0, a.icon.window, 0)
+	post.Call(a.icon.window, 0, 0, 0)
+	tr := func(key string) string { return translate(a.language, key) }
+	switch {
+	case id == menuRefresh:
+		a.refresh(true)
+	case id == menuExit:
+		post.Call(a.icon.window, wmClose, 0, 0)
+	case id == menuHook:
+		key := "installConfirm"
+		if installed {
+			key = "uninstallConfirm"
+		}
+		if a.dialog(tr(key), 0x24|0x100) != 6 {
+			return
+		}
+		if err := setClaudeHook(!installed); err != nil {
+			a.dialog(tr("hookError"), 0x30)
+			return
+		}
+		if !installed {
+			a.dialog(tr("saved"), 0x40)
+		}
+		a.readings[claude] = fetchClaude()
+		a.updateTip()
+	case id >= menuLanguage && id < menuLanguage+uintptr(len(languages)):
+		lang := languages[id-menuLanguage]
+		if err := saveLanguage(lang); err != nil {
+			a.dialog(tr("saveError"), 0x30)
+			return
+		}
+		a.language = lang
+		a.updateTip()
+	case id >= menuDetails && id < menuDetails+providerCount:
+		n := int(id - menuDetails)
+		a.dialog(strings.Join(panelRows(a.language, n, a.readings[n], time.Now()), "\n\n"), 0x40)
+	}
+}
+
+func (a *trayApp) consumeResults() {
+	for {
+		select {
+		case update := <-a.results:
+			a.fetching[update.id] = false
+			a.readings[update.id] = update.value
+		default:
+			return
+		}
+	}
+}
+
+func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
+	a := active
+	switch msg {
+	case wmTray:
+		switch lParam & 0xffff {
+		case 0x202, 0x205, 0x7b, 0x400, 0x401:
+			a.show()
+		}
+	case wmTimer:
+		if wParam == 1 {
+			a.refresh(false)
+		} else {
+			a.consumeResults()
+			a.updateTip()
+		}
+	case wmReading:
+		a.consumeResults()
+		a.updateTip()
+	case wmClose:
+		user32.NewProc("DestroyWindow").Call(hwnd)
+	case wmDestroy:
+		if a.visible {
+			a.notify(2)
+		}
+		user32.NewProc("PostQuitMessage").Call(0)
+	default:
+		if a.taskbar != 0 && msg == a.taskbar {
+			a.visible = false
+			a.updateTip()
+		} else {
+			value, _, _ := defaultProc.Call(hwnd, msg, wParam, lParam)
+			return value
+		}
+	}
+	return 0
+}
+
+func runTray(test bool) int {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	ctx, cancel := context.WithCancel(context.Background())
+	a := &trayApp{ctx: ctx, language: languages[0], results: make(chan result, providerCount)}
+	defer func() { cancel(); a.workers.Wait() }()
+	active = a
+	if !test {
+		a.language = loadLanguage()
+		mutex, _, err := kernel32.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(wide("Local\\agentBar.Tray"))))
+		if mutex == 0 {
+			return 1
+		}
+		defer kernel32.NewProc("CloseHandle").Call(mutex)
+		if err == syscall.ERROR_ALREADY_EXISTS {
+			return 0
+		}
+	}
+	user32.NewProc("SetProcessDPIAware").Call()
+	a.taskbar, _, _ = user32.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(wide("TaskbarCreated"))))
+	instance, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
+	size, _, _ := user32.NewProc("GetSystemMetrics").Call(49)
+	icon, _, _ := user32.NewProc("CreateIconFromResourceEx").Call(uintptr(unsafe.Pointer(&iconPNG[0])), uintptr(len(iconPNG)), 1, 0x30000, size, size, 0)
+	if icon == 0 {
+		return 10
+	}
+	defer user32.NewProc("DestroyIcon").Call(icon)
+	name := wide("agentBar.Tray.Window")
+	wc := windowClass{instance: instance, proc: syscall.NewCallback(windowProc), name: name, icon: icon, smallIcon: icon}
+	wc.size = uint32(unsafe.Sizeof(wc))
+	atom, _, _ := user32.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&wc)))
+	if atom == 0 {
+		return 11
+	}
+	hwnd, _, _ := user32.NewProc("CreateWindowExW").Call(0, atom, uintptr(unsafe.Pointer(wide("agentBar"))), 0, 0, 0, 0, 0, 0, 0, instance, 0)
+	if hwnd == 0 {
+		return 12
+	}
+	a.icon = iconData{size: uint32(unsafe.Sizeof(iconData{})), window: hwnd, id: 1, flags: 7, callback: wmTray, icon: icon}
+	resultCode := 0
+	if test {
+		// Exercise the same native menu and window paths without reading any user data.
+		a.readings[codex] = Reading{Windows: []Window{{"5h", 71, time.Now().Add(time.Hour)}}}
+		a.readings[claude] = Reading{Status: "setup"}
+		a.readings[antigravity] = Reading{Status: "login"}
+		for _, lang := range languages {
+			a.language = lang
+			menu := a.buildMenu(false)
+			if menu == 0 {
+				return 13
+			}
+			destroyMenu.Call(menu)
+		}
+		a.updateTip()
+		if !a.visible {
+			resultCode = 14
+		} // noninteractive runners may have no Explorer session
+		post.Call(hwnd, wmClose, 0, 0)
+	} else {
+		a.refresh(false)
+		user32.NewProc("SetTimer").Call(hwnd, 1, 180000, 0)
+		user32.NewProc("SetTimer").Call(hwnd, 2, 10000, 0)
+	}
+	get := user32.NewProc("GetMessageW")
+	dispatch := user32.NewProc("DispatchMessageW")
+	translateMessage := user32.NewProc("TranslateMessage")
+	var msg message
+	for {
+		ok, _, _ := get.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
+		if int32(ok) == -1 {
+			return 15
+		}
+		if ok == 0 {
+			break
+		}
+		translateMessage.Call(uintptr(unsafe.Pointer(&msg)))
+		dispatch.Call(uintptr(unsafe.Pointer(&msg)))
+	}
+	return resultCode
+}
+
+func main() {
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "--claude-statusline":
+			if claudeStatusLine(os.Stdin) != nil {
+				os.Exit(1)
+			}
+			return
+		case "--self-test":
+			os.Exit(runTray(true))
+		}
+		os.Exit(2)
+	}
+	if len(os.Args) != 1 {
+		os.Exit(2)
+	}
+	os.Exit(runTray(false))
+}
