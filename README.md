@@ -15,6 +15,10 @@
 
 <p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0">v0.4.0</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
 
+<!-- offline-link -->
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-guides.zip">下载离线说明与全部截图 · ZIP</a></p>
+<!-- /offline-link -->
+
 ## 下载与安装
 
 | 系统 | 下载 | 安装 |

@@ -79,7 +79,8 @@ def main():
         targets, downloads = inspect_page(page)
         if shared is None:
             shared = downloads
-        if downloads != shared or len(downloads) != 6:
+        if downloads != shared or len(downloads) != 7 or not any(
+                url.endswith("-guides.zip") for url in downloads):
             raise ValueError(f"Check platform downloads and checksums in {page}")
         for prefix in ("tray", "tray-dark", "languages", "detail"):
             if ROOT / "assets/windows" / f"{prefix}-{code}.png" not in targets:
