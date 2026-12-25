@@ -67,8 +67,8 @@ enum QuotaAlerts {
         for (id, win) in new { sent[id] = win.resetsAt?.timeIntervalSince1970 }
         defaults.set(sent, forKey: key)
         let content = UNMutableNotificationContent()
-        content.title = "\(snap.name) 额度提醒"
-        content.body = new.map { "\($0.1.label) \($0.1.formattedPrimaryValue(showUsed: false, now: now))" }.joined(separator: "，")
+        content.title = tr("{0} 额度提醒", snap.panelName)
+        content.body = new.map { "\(snap.usesBuiltInLabels ? tr($0.1.label) : $0.1.label) \($0.1.formattedPrimaryValue(showUsed: false, now: now))" }.joined(separator: " · ")
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { error in
             if error != nil {

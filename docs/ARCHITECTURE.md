@@ -1,41 +1,44 @@
-# agentBar 架构与扩展规范
+# agentBar 架构与扩展
 
-## 1. 分层架构
+macOS 版使用 SwiftUI 和 AppKit。Windows 便携预览版使用 Go，代码在 [Windows](../Windows/) 目录。两个客户端独立构建，共用相同的语言选项。下文的采集、配置和界面说明适用于 macOS。Windows 的使用与构建见[托盘版说明](../Windows/README.md)。
 
-1. **Models（统一数据模型）**
-   - `AgentQuotaSnapshot`: 统一表示任意平台的额度快照（平台 ID、中文名、标签、主题色、状态、额度窗口列表、来源说明、更新时间）。
-   - `QuotaWindow`: 单个额度维度，支持两种呈现模式：
-     - **百分比周期模式**（`percentage`）：如「5 小时额度」「周额度」「全部额度」，展示剩余或已用百分比、6pt 进度条颜色（>50% 绿、20–50% 黄、≤20% 红）与精准中文重置倒计时。
-     - **余额模式**（`balance`）：如 DeepSeek / 硅基流动 / Kimi 账户余额，展示币种金额以及按参考满额折算的健康进度条。
-   - `AppConfig` & `ProviderPreset`: 持久化外观主题（默认浅色）、自定义排序开关与顺序数组（`enableCustomOrder` / `providerOrder`）、代理地址、平台密钥与国内一键预设模板库。
-2. **Providers（插件化采集协议）**
-   - 所有内置与自定义扩展平台均实现 `QuotaProvider` 协议，通过 `ProviderRegistry` 统一按用户排序调度。
-   - 新增原生内置平台只需在 `Sources/agentBar/Providers/` 新增 1 个 Swift 文件并在 `ProviderRegistry` 注册。
-3. **Services（基础设施）**
-   - `ConfigStore`: 读写 `~/.config/agentbar/config.json`、`providers.json` 与 `cache/`。
-   - `ClaudeHookInstaller`: 一键为 `~/.claude/settings.json` 安装/卸载官方 `statusLine` 采集脚本（保留用户原有脚本并链式透传，零 Token 消耗、不触发 429）。
-   - `HTTPClient` 使用 `URLSessionConfiguration.default`，支持系统代理、环境变量和手动指定的代理。
-   - `ShellRunner` 直接执行 agy，关闭标准输入并将工作目录设为独立临时目录。反重力采集器查找手动设置、环境变量或系统静态代理，并通过子进程环境传递。
-4. **Views（macOS 原生毛玻璃纯中文界面）**
-   - `AppTheme`: 定义亮/暗调色板、`NSVisualEffectView` 毛玻璃桥接（含顶部锚定窗口缩放防止展开收起留白）、`0.5pt` 发丝分隔线与极简开口仪表盘 Template 图标。
-   - `MenuBarPopoverView`: `332pt` 宽极简弹窗，默认一屏展示 3 张卡片（`maxBodyHeight = 520pt`），超出自动出现滚动条，待接入平台默认折叠收纳。
-   - `SettingsView`: 仿 macOS「系统设置」四标签窗口（「平台管理」「使用量」「密钥与代理」「扩展平台」），支持拖拽排序、DeepSeek 实时测试与自定义扩展平台测试。
+## 1. macOS 代码结构
 
-## 2. 各内置平台数据源与高级会员适配
+| 目录 | 职责 |
+| --- | --- |
+| [App](../Sources/agentBar/App/) | `AgentBarStore` 调度平台查询，跟踪各自的检查状态，处理配置变更。设置窗口与菜单面板共享这份状态。 |
+| [Models](../Sources/agentBar/Models/) | `AgentQuotaSnapshot` 保存平台标识、来源、采集时间、额度和失败信息。`AppConfig` 保存语言、外观、平台排序和采集配置。`ProviderPreset` 提供新建扩展平台的模板。 |
+| [Providers](../Sources/agentBar/Providers/) | 每个采集器实现 `QuotaProvider` 协议。内置平台在 `ProviderRegistry` 注册，用户扩展由 `CustomProvider` 处理。 |
+| [Services](../Sources/agentBar/Services/) | 管理配置、网络、子进程、文件监听、额度通知、状态栏脚本及本机 Token 统计。 |
+| [Views](../Sources/agentBar/Views/) | `MenuBarPopoverView` 展示额度，`QuotaDetails` 展示来源和附加窗口。`SettingsView` 包含平台管理、使用量、密钥与代理、扩展平台四个标签。 |
+| [Localization](../Sources/agentBar/Localization/) | `AppLanguage` 管理语言和格式化。界面使用稳定的键选择文案，语言切换保留配置中的平台标识和用户输入。 |
 
-| 平台 | 数据采集方式 | 最高档会员（无 5h 限额）适配 |
-| :--- | :--- | :--- |
-| **Codex** | 优先读取 `~/.codex/auth.json` 实时拉取 `wham/usage`；离线降级扫描 `~/.codex/sessions/**/*.jsonl` 尾部 `rate_limits` | 优先显示可用的主窗口，点击徽标查看附加额度和 Credits |
-| **Antigravity（反重力）** | 检查本地缓存，过期后只运行官方 `agy usage --json`（1.5.22+）。登录重试绕过缓存，网络故障按退避策略重试。主卡优先显示 Gemini，详情按模型组列出读数 | `5h` 桶缺失或 `disabled: true` 时自动展示 `周额度` + 其余有效桶（全部/月度额度） |
-| **Claude Code** | 官方 `statusLine` 钩子实时写入 `~/.config/agentbar/cache/claude-code.json` | 无 `five_hour` 时自动采集并展示 `seven_day`（周额度）与 `all`/`total`/`monthly`（全部额度） |
-| **DeepSeek** | 调用官方余额接口 `GET https://api.deepseek.com/user/balance`，区分明确的零余额与缺失字段 | 展示账户可用余额 + 充值/赠送明细 |
-| **Cursor** | 调用官方 Admin Spend API 或本地缓存 | 展示团队消费相对本机参考预算的比例 |
-| **OpenCode** | 支持自定义命令输出标准 JSON 或本地缓存 | 按输出窗口自动渲染 |
+### 语言和显示
 
+- 两端默认均为简体中文，共 10 种界面语言。macOS 从「设置 → 平台管理 → 界面语言」切换。Windows 从托盘菜单的「语言」切换，词条位于 [language.go](../Windows/language.go)。
+- macOS 的 `QuotaWindow` 可表示已用百分比或账户余额。百分比可切换为剩余值，余额始终显示金额。进度条的颜色按剩余比例判断，超过 50% 为绿色，超过 20% 且不超过 50% 为黄色，其余为红色。余额进度按参考满额计算。无限额度显示权益，不虚构使用比例。
+- 菜单面板宽 332 pt，内容区最高 520 pt，超过后滚动。正常双窗口卡片一般可显示三个平台，附加提示、长文案和更多额度窗口会改变实际高度。
 
-## 3. 刷新与本机统计
+### 配置和网络
 
-- `AgentBarStore` 按平台合并在途请求，先返回的结果先显示。修改凭据、切换 Codex 账号或关闭平台时，使旧请求失效。网络错误保留同账号上次可用数据，采集时间与检查时间分开显示。
-- `CacheWatcher` 监听缓存文件的原子替换，合并短时间内的改动。重置时刻到达后，对应额度窗口显示待同步。通知默认关闭，只在有明确重置时间且数据可信时判断剩余比例。
-- `TokenUsageScanner` 仅在「使用量」页面读取 Codex 会话、归档和 Claude Code 项目日志。按本地自然日汇总最近 30 天的计数。文件身份、偏移、行尾摘要和去重信息保存在内存中。关闭统计或退出应用后释放。
-- Codex 使用会话累计值的增量，Claude Code 使用消息与请求标识去重。输入中已包含缓存，输出中已包含推理，统计不换算成套餐百分比。
+`ConfigStore` 在 `~/.config/agentbar/` 下管理 `config.json`、`providers.json` 和 `cache/`。配置可能含 API 密钥和代理信息，请勿提交或公开。
+
+`HTTPClient` 使用 `URLSessionConfiguration.default`，支持系统代理、环境变量和手动指定代理。`ShellRunner` 直接执行 agy 时关闭标准输入，工作目录为独立临时目录。反重力采集器按手动设置、进程环境、系统静态代理的顺序选择代理，通过子进程环境传递。
+
+## 2. macOS 额度来源
+
+| 平台 | 采集方式 | 展示规则 |
+| --- | --- | --- |
+| Codex | 读取 `~/.codex/auth.json` 后查询 `wham/usage`。可从 `~/.codex/sessions/**/*.jsonl` 尾部读取 `rate_limits` 作为本地参考。 | 优先展示主额度，点徽标查看附加窗口及 Credits。未经核对的记录标为「本机记录」。 |
+| Antigravity | 检查本地缓存，过期后调用官方 `agy usage --json`（1.5.22+）。登录重试跳过缓存。 | 主卡优先显示 Gemini，详情按模型组列出可用窗口。各窗口保留自己的重置时间。 |
+| Claude Code | `ClaudeHookInstaller` 备份已有的 `statusLine` 配置并链式执行原命令。脚本写入 `~/.config/agentbar/cache/claude-code.json`。 | 显示状态栏实际提供的订阅额度。手动刷新只重读本地状态。 |
+| DeepSeek | 调用 `GET https://api.deepseek.com/user/balance`。 | 区分零余额和字段缺失，展示可用余额及充值、赠送明细。 |
+| Cursor | 调用 Admin Spend API 或读取本地缓存。 | 对照本机参考预算展示团队消费。 |
+| OpenCode | 读取自定义命令的标准 JSON 输出或本地缓存。 | 按返回的窗口逐项展示。 |
+
+## 3. 刷新和本机统计
+
+- `AgentBarStore` 按平台合并重复查询，先返回的结果先显示。修改凭据、切换 Codex 账号或关闭平台时，相关的旧请求失效。网络错误时保留可核对的上次读数，区分采集时间和检查时间。
+- `CacheWatcher` 监听缓存文件的原子替换，合并短时间内的改动。到达重置时间后窗口显示「待同步」。低额度提醒默认关闭，只对有明确重置时间的可信百分比窗口判断。
+- `TokenUsageScanner` 在使用量页读取 Codex 会话、归档及 Claude Code 项目日志。按本地自然日汇总最近 30 天的计数。文件身份、偏移、行尾摘要和去重信息保存在内存中。关闭统计或退出应用后释放。
+- Codex 使用会话累计值的增量，Claude Code 使用消息与请求标识去重。输入包含缓存，输出包含推理，统计结果不换算成套餐百分比。

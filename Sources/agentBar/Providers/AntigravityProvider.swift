@@ -88,6 +88,10 @@ struct AntigravityProvider: QuotaProvider {
         guard fm.createFile(atPath: opener.path, contents: Data(script.utf8), attributes: [.posixPermissions: 0o700]),
               fm.isExecutableFile(atPath: opener.path) else { return failure("本机错误", setupFailure, previous: cache) }
 
+        do {
+            try fm.linkItem(at: opener, to: directory.appendingPathComponent("xdg-open"))
+        } catch { return failure("本机错误", setupFailure, previous: cache) }
+
         // Keep the CLI away from project files, shell profiles and interactive login. Do not send a prompt.
         let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
         var env = ["PATH": ([directory.path] + ShellRunner.standardSearchPaths + [path]).joined(separator: ":"),

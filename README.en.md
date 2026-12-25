@@ -1,128 +1,93 @@
 <p align="center">
-  <img src="assets/logo.png" width="116" height="116" alt="agentBar Logo" />
+  <a href="./assets/logo.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/logo.png" width="116" height="116" alt="agentBar icon. Click to open the repository copy." /></a>
 </p>
 
 <h1 align="center">agentBar</h1>
 
 <p align="center">
-  <strong>A minimalist macOS menu bar utility for tracking AI Agent quotas</strong><br/>
-  One clean icon in your menu bar. One click to see 5-hour limits, weekly caps, and balances across your AI coding agents—native, focused, zero bloat.
+  Check your AI coding quotas and reset times in the macOS menu bar or Windows system tray.
 </p>
 
 <p align="center">
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <strong>English</strong>
 </p>
 
-<p align="center">
-  <img alt="Platform" src="https://img.shields.io/badge/macOS-14%2B-0F172A?style=flat-square" />
-  <img alt="Stack" src="https://img.shields.io/badge/SwiftUI-Native%20%7C%20Zero%20Dependencies-16A34A?style=flat-square" />
-  <img alt="Release" src="https://img.shields.io/badge/Release-v0.3.3-E89A96?style=flat-square" />
-  <img alt="License" src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" />
-</p>
+<p align="center">macOS 14+ · Windows 10/11 · SwiftUI / Go · v0.4.0 · MIT</p>
 
----
+## Download and install
 
-## UI Preview & Interactive Prototype
+| System | [v0.4.0 downloads](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0) | Installation |
+| --- | --- | --- |
+| macOS 14 or later on Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-macos.zip) | Quit the old version. Open the disk image or extract the ZIP, drag `agentBar.app` into Applications and launch it. |
+| Windows 10 / 11 portable preview | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/agentBar-v0.4.0-windows-arm64.zip) | Choose the package for your processor. Extract it to a permanent folder and run the executable. |
 
-> Defaults to a crisp **Light** native macOS frosted-glass look (`NSVisualEffectView`), with instant switching to **Dark** mode or **System** appearance inside Settings.
+Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.0/SHA256SUMS.txt). The macOS app has an ad-hoc signature and has not been notarized by Apple. Upgrading preserves your provider selection, order and display preferences.
 
-![agentBar Light & Dark UI Preview](assets/ui-preview.png)
+### Choose a language
 
-- Offline interactive HTML prototype included in the repository: [docs/prototype.html](docs/prototype.html) (open locally in any browser to toggle between synced quota cards, onboarding state, and remaining/used percentages).
-- The app bundle uses a light-toned **piggy + dual progress bar** icon ([assets/logo.png](assets/logo.png)), while keeping the menu bar and popover chrome strictly minimal with a clean open-arc gauge template glyph.
+The default is **Simplified Chinese**. The language menu also offers 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch, Português (Brasil) and Русский.
 
----
+- **macOS** — Click the menu bar icon and the gear, then open 平台管理 (Providers) → 界面语言 (Language). Choose English or your preferred language. Changing languages preserves custom names, keys and commands.
+- **Windows** — In the system tray menu, open 语言 (Language) and select the language by its native name.
 
-## Why agentBar? (Minimalist Design Philosophy)
+### Windows portable preview
 
-Existing quota monitors like `CodexBar`, `ClaudeBar`, and `CCBar` are feature-rich, yet often overcrowd the dropdown with **recent conversations, billing heatmaps, spend graphs, and multi-tab analytics**, or flood your menu bar with percentages for every tool.
+The tray app shows quotas for Codex, Antigravity and Claude Code. It refreshes every three minutes. Choose **Refresh now** to check on demand. If the system tray rejects the icon, select **Open menu** in the fallback window.
 
-**`agentBar` is built around deliberate restraint:**
+Keep the executable in a permanent folder before connecting Claude Code. Its status line command uses that path, so leave the executable in place after setup. If another status line hook exists, the Windows app stops setup and leaves that hook unchanged. See the [Windows usage and build guide](Windows/README.md).
 
-1. **Single Menu Bar Icon**: Only one crisp monochrome gauge template icon in the menu bar—no numbers cluttering notch space, no Dock icon.
-2. **Clutter-Free Header**: Icon + title on the left; update timestamp, refresh, and settings on the right—nothing else.
-3. **Quotas Only**: No recent chat history, no noisy charts. Each card shows only the provider name, plan badge, **6pt green/amber/red progress bars**, and reset countdowns.
-4. **Shows Top 3 by Default, Auto-Scrolls Beyond**: Content height adapts cleanly up to `520pt` (fitting 3 full cards at a glance), then smoothly enables scrolling for 4+ providers.
-5. **Auto-Collapsed Unused Providers**: Unconfigured or uninstalled agents tuck quietly into a single collapsible drawer at the bottom.
-6. **Clean Native Chrome**: The light piggy artwork lives exclusively on the desktop App Icon—inside the UI, everything stays pure native macOS.
+## macOS menu bar
 
----
+![agentBar in light and dark modes](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/ui-preview.png)
 
-## Antigravity in v0.3.3
+[Open the repository image](./assets/ui-preview.png) · [Offline interactive prototype](docs/prototype.html) (download and open in a browser)
 
-Open the badge to see other model groups included in your Antigravity plan. If the connection drops, previous readings turn gray and the app retries automatically. If polling pauses, copy the sign-in command from the card, run it in Terminal, then retry on the card.
+One icon sits in the menu bar, with no Dock icon. Click it to see quotas and reset countdowns. The content area grows up to 520 pt, typically enough for three cards with two quota periods each. Scroll for more.
 
-<details>
-<summary>Preview the light and dark cards with sample data</summary>
+- **Read the bars.** New installations show the percentage used. Click the display control at the bottom left to switch between used and remaining. Colors always reflect the remaining allowance, with red at 20% or less. Balance bars use a configurable reference amount.
+- **Check a reading.** Click the provider badge for the source, time recorded, last check and additional allowances. You can refresh a single provider here. Previous readings turn gray on connection failure. Expired windows show a pending state until new data arrives.
+- **Arrange providers.** In Settings → Providers, enable custom ordering and drag the handles or use the up and down arrows. You can hide undetected providers. Expand the bottom section for services awaiting setup.
+- **Choose an appearance.** Light is the default. Switch to Dark or System in Providers. To launch at login, add `agentBar.app` to Login Items in macOS System Settings.
+- **Get low quota alerts.** Turn on alerts in Providers and allow notifications. Each quota window can trigger one notification per period at 20% remaining or less. Stale, expired or unverified readings, balances and windows without reset times are excluded.
 
-| Light | Dark |
+### Antigravity quotas
+
+agentBar uses the official `agy usage --json` command, which requires agy 1.5.22 or later. The main card prioritizes Gemini. Open the model details to see other model groups and reset times reported for your plan.
+
+Network errors retry automatically. If the card says **Paused**, copy the sign-in command from the card, run it in Terminal and retry on that card. Refreshing all providers skips paused checks. Signing in with a Gemini API key does not provide account quotas.
+
+| Light · [Repository image](./assets/antigravity-light.png) | Dark · [Repository image](./assets/antigravity-dark.png) |
 | --- | --- |
-| ![Light cards, details and retry actions](assets/antigravity-light.png) | ![Dark cards, details and retry actions](assets/antigravity-dark.png) |
+| ![Sample Antigravity card, details and retry in light mode](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/antigravity-light.png) | ![Sample Antigravity card, details and retry in dark mode](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/antigravity-dark.png) |
 
-</details>
+### Connect providers
 
-## Key Features
+New macOS installations enable Codex, Antigravity and Claude Code by default. Select additional services in Providers.
 
-- **Multi-Agent Auto-Sync**:
-  - **Codex**: Automatically reads `~/.codex/auth.json` for real-time 5-hour & weekly quotas, with fast tail-read fallback to `~/.codex/sessions/**/*.jsonl` when offline.
-  - **Antigravity**: Reads `agy usage --json` using the official CLI. The main card prioritizes Gemini. Open the badge to inspect reported third-party allowances and reset times.
-  - **Claude Code**: Read quota fields through the Claude Code status line on version 2.1.80 or later. The hook chains the prior command without sending a chat message.
-  - **DeepSeek**: Queries the official `api.deepseek.com/user/balance` endpoint with an inline **Test** button right inside Settings.
-  - **Cursor & OpenCode**: Built-in support via API key or custom CLI command.
-- **Source details** are available from the provider badge. The app marks expired windows as pending until new data arrives.
-- **[Usage](assets/usage-light.png)** in Settings shows local Codex and Claude Code tokens by day and [model](assets/usage-dark.png). Choose today, 7 days, or 30 days. Tap a bar to filter by day. Cached tokens are included in input. Local logs can cover multiple accounts and omit other devices.
-- **Privacy and defaults**. Usage scanning runs when opening Usage or requesting a recount. Disabling it clears the in-memory index. New configurations show used percentage and enable Codex, Claude Code and Antigravity. Existing selections are preserved. Low-quota notifications are opt-in and fire at most once per dated window when 20% or less remains.
-- **Drag-and-Drop Reordering + Toggle**: Enable or disable custom provider ordering in Settings, then drag the `≡` handle (or nudge with `↑ / ↓`) to pin your top 3 agents first.
-- **Extensible Preset Templates (No Code Needed)**: Built-in one-click templates for **SiliconFlow, Kimi / Moonshot, OpenRouter, custom CLI / OpenCode scripts, and generic HTTP JSON APIs (OneAPI / NewAPI)**.
-- **Native Light & Dark Themes**: Synchronizes `NSApp.appearance`, `NSVisualEffectView`, and both popover & Settings windows instantaneously.
-- **Built-in CLI Diagnostics**: Run `agentBar --diagnose` to inspect detection and sync status across every provider without ever printing keys or tokens.
+| Provider | Setup |
+| --- | --- |
+| Codex | Sign in locally. agentBar checks the account first and can fall back to local session logs when offline. If needed, set a proxy in Settings → Keys & Proxy. |
+| Antigravity | Install with `brew install --cask antigravity-cli` or update with `brew upgrade --cask antigravity-cli`. Follow the sign-in instructions on the card. |
+| Claude Code | With version 2.1.80 or later, click Enable in Providers. The macOS app backs up the existing `statusLine` configuration and chains the previous command. Quotas appear when the next subscription session supplies them. |
+| DeepSeek | Paste an API key into Keys & Proxy. Click Test to check the balance, save the changes, then enable DeepSeek. Testing does not save the draft. |
+| Cursor / OpenCode | In Keys & Proxy, enter a Cursor admin key and monthly reference budget, or an OpenCode command that outputs standard quota JSON. |
+| SiliconFlow, Kimi, OpenRouter, custom commands or HTTP APIs | Click **+ Import provider**, choose a template, enter the settings, then test and save. |
 
----
+See the [provider and custom integration guide](docs/PROVIDER_GUIDE.md).
 
-## Installation & Usage (macOS 14+)
+### Local token usage
 
-### Option 1: Direct Download
+Open Settings → Usage to view Codex sessions and archives alongside Claude Code project logs. The default range covers the last seven local calendar days. You can also select today or the last 30 days. Click a bar to inspect one day, then click it again to return to the full range. Expand a provider for model details and hover over a model for cached tokens. The screenshots show sample data.
 
-[**agentBar v0.3.3**](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.3.3) runs on Apple Silicon (arm64) with macOS 14 or later. Quit the old version before upgrading. Your provider order and display preferences are preserved.
+| Last 7 days · [Repository image](./assets/usage-light.png) | Last 30 days · [Repository image](./assets/usage-dark.png) |
+| --- | --- |
+| ![Local token usage overview](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/usage-light.png) | ![Usage by model in dark mode](https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/usage-dark.png) |
 
-- [Download the DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/agentBar-v0.3.3-macos.dmg), open it and drag `agentBar.app` to `Applications`.
-- [Download the ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/agentBar-v0.3.3-macos.zip), extract the archive and open `agentBar.app`.
+Input includes cached tokens. Totals add input and output once. Local logs may combine multiple accounts and omit activity on other devices, so the totals can differ from your bill. Opening Usage scans the last 30 days. A recount checks for file changes without requesting quotas. Turning off local statistics in Providers clears the in-memory index and leaves subscription checks running.
 
-This build uses an ad-hoc signature and has not been notarized by Apple. Check your download against [SHA256SUMS.txt](https://github.com/zhixiang-luo/agentBar/releases/download/v0.3.3/SHA256SUMS.txt) or build from source.
+## macOS diagnostics and source build
 
-### Option 2: Build from Source
-
-> Only Apple **Command Line Tools** are required—no full Xcode installation needed.
-
-```bash
-git clone https://github.com/zhixiang-luo/agentBar.git
-cd agentBar
-
-# 1. Run all unit tests
-./scripts/run-tests.sh
-
-# 2. Build Release & assemble dist/agentBar.app
-./scripts/build-app.sh
-
-# 3. Package DMG & ZIP release artifacts (optional)
-./scripts/package-release.sh
-
-# 4. Install & launch
-cp -R dist/agentBar.app /Applications/
-open /Applications/agentBar.app
-```
-
-### Quick Provider Setup
-
-| Provider | How to Connect | Effort |
-| :--- | :--- | :--- |
-| **Codex** | Auto-syncs if signed in locally (inherits macOS system proxy; custom proxy supported in Settings) | Instant |
-| **Antigravity** | Requires agy 1.5.22 or newer. Install with `brew install --cask antigravity-cli` or upgrade with `brew upgrade --cask antigravity-cli`. If prompted, copy the login command, sign in through Terminal and retry on the card. Network failures retry automatically | ~30s |
-| **Claude Code** | Enable the status line hook for Claude Code 2.1.80 or newer | ~5s |
-| **DeepSeek** | Paste API key in Settings → click **Test** → save, then enable the provider | ~15s |
-| **SiliconFlow / Kimi / OpenRouter / Custom CLI / Relays** | Click `+ Import` in footer → pick a preset → Test & Save | ~15s |
-
-### CLI Diagnostics
+Diagnostics run enabled providers. Review custom fields and account readings before sharing the output.
 
 ```bash
 /Applications/agentBar.app/Contents/MacOS/agentBar --diagnose
@@ -131,34 +96,21 @@ open /Applications/agentBar.app
 /Applications/agentBar.app/Contents/MacOS/agentBar --diagnose antigravity
 ```
 
----
+Use Apple Command Line Tools with Swift 6 to build the macOS app. See the [Windows build instructions](Windows/README.md) for the tray app.
 
-## Open Source & Privacy
+```bash
+git clone https://github.com/zhixiang-luo/agentBar.git
+cd agentBar
+./scripts/run-tests.sh
+./scripts/build-app.sh
+# Optional macOS DMG, ZIP and checksums
+./scripts/package-release.sh
+```
 
-- **Local-First Privacy**: Settings and API keys are stored as local JSON under `~/.config/agentbar/`. Network requests use the selected provider, custom endpoint and proxy settings. Keep these files private.
-- **Sanctioned Channels Only**: `agentBar` relies strictly on official endpoints, official CLI flags, official hooks, or explicit user configuration—never probing undocumented local host processes or internal ports.
-- **License**: Released under the [MIT License](LICENSE).
-- **Contributions**: Adding a new built-in provider takes just one Swift file conforming to `QuotaProvider`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Launch `dist/agentBar.app` directly or quit the previous version and drag the new app into Applications.
 
----
+## Privacy and open source
 
-## Documentation
+The macOS app stores settings and API keys in JSON files under `~/.config/agentbar/`. Keep these files private. Token counting happens locally. Quota requests go to the relevant provider or a configured endpoint. Custom commands run on your Mac, so use only trusted sources.
 
-- [Architecture & Sync Mechanisms](docs/ARCHITECTURE.md)
-- [Provider Setup & Custom Extension Guide](docs/PROVIDER_GUIDE.md)
-- [Testing & Release Checklist](docs/TESTING.md)
-- [Offline Interactive UI Prototype](docs/prototype.html)
-- [Contributing Guide](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
-
----
-
-## Roadmap
-
-- [x] **v0.1.0**: Native macOS single-icon menu bar app, 6 built-in providers, custom CLI/HTTP extension engine
-- [x] **v0.2.0**: Native Light/Dark vibrancy themes, minimal gauge menu bar icon, light piggy App Icon, 3-card adaptive height with auto-scroll, drag-and-drop sorting, max-tier quota rules, DeepSeek live test, preset templates, and macOS DMG/ZIP releases
-- [x] **v0.3.0** adds on-device usage, independent quota updates and opt-in low quota alerts.
-- [x] **v0.3.1** fixes a flickering refresh icon that could spin out of view or keep moving after a check finished.
-- [x] **v0.3.3** improves Antigravity quota checks, adds proxy support, model details and retries, and asks before deleting a custom provider.
-- [ ] Future work includes launch at login, additional native providers and localization.
-- [ ] **v1.0.0 (Cross-Platform)**: Tauri v2 + Rust **Windows system tray edition** once macOS UX is rock-solid
+agentBar is available under the [MIT license](LICENSE). See the [architecture](docs/ARCHITECTURE.md), [testing and release checklist](docs/TESTING.md), [contributing guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md).

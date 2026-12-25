@@ -1,73 +1,75 @@
 # 平台接入与自定义扩展手册
 
-本文档面向希望快速导入自己常用 AI Agent 的开发者，涵盖所有内置平台与自定义扩展方式。
+以下说明适用于 macOS。默认界面语言为简体中文，点菜单栏图标 → 齿轮 →「平台管理」→「界面语言」即可切换。本文使用简体中文菜单名。
 
----
+Windows 便携预览版请看 [Windows 使用与构建说明](../Windows/README.md)。在托盘菜单中选择语言。接入 Claude Code 后请保持 EXE 的路径不变。遇到已有状态栏钩子时，Windows 版会保留原设置并停止接入。
 
-## 一、内置平台快速接入
+## 一、macOS 内置平台
 
-### 1. Codex（自动读取）
-- **前提**：已在本机登录过 Codex（存在 `~/.codex/auth.json` 或 `~/.codex/sessions/`）。
-- **同步机制**：
-  1. 优先读取 `~/.codex/auth.json` 实时拉取最新的 5 小时额度与周额度；
-  2. 冷启动时并行读取 `~/.codex/sessions/**/*.jsonl` 尾部记录，按事件时间筛选同类额度。无法确认归属时标注「本机记录」。
-  3. 主面板优先显示平台返回的订阅窗口，点击套餐徽标可查看附加额度与 Credits。
-- **代理提示**：默认自动跟随 macOS 系统代理（如 Clash Verge 开启「系统代理」）；若未开系统代理，可在「设置 → 密钥与代理」填写代理地址（如 `http://127.0.0.1:7897`）。
+### 1. Codex
+
+先在本机登录 Codex。agentBar 读取 `~/.codex/auth.json` 后查询账号额度。首次加载时也会检查 `~/.codex/sessions/**/*.jsonl` 尾部的同类额度记录，按事件时间挑选最新读数。无法核对归属的数据会标为「本机记录」。
+
+主卡优先展示订阅额度。点套餐徽标查看附加额度与 Credits。需要指定代理时，在「设置 → 密钥与代理」填写地址，如 `http://127.0.0.1:7897`。
 
 ### 2. Antigravity（反重力）
-- **方式 A（推荐，官方 CLI）**：
-  ```bash
-  brew install --cask antigravity-cli
-  agy
-  ```
-  - 需要 1.5.22 或更新版本。Homebrew 用户用 `brew upgrade --cask antigravity-cli` 更新。查询只使用 [Google 官方额度命令](https://antigravity.google/docs/cli/commands/usage/) `agy usage --json`，不发送模型提示词。Gemini API Key 登录无法查询账号额度，部分企业账户也可能不提供分模型读数。
-  - 主卡优先展示 Gemini，点「更多模型」核对其他分组。仅有第三方读数时标明对应模型。没有返回的窗口不会补成 0%。停用的窗口不会参与提醒。
-  - 「密钥与代理」中的手动代理优先，其次使用进程环境变量和系统静态代理。代理地址只通过子进程环境传递。修改代理会重新查询相关平台。
-  - 遇到网络错误会自动重试。确认需要登录时暂停该平台，重启和刷新全部均保留暂停。点「复制登录命令」，在终端完成登录后点卡片「重试」。从 0.3.2 升级时会静默复查旧的暂停标记。
-  - 单独诊断可运行 `/Applications/agentBar.app/Contents/MacOS/agentBar --diagnose antigravity`。该命令仅检查已启用的反重力，跳过本地缓存，不改变运行中的暂停状态。
-- **方式 B（本地缓存推送）**：
-  外部脚本按下方标准 JSON 格式写入 `~/.config/agentbar/cache/antigravity.json` 即可自动读取。
 
-### 3. Claude Code（一键开启，零 API 消耗）
-- 支持 [Claude Code 2.1.80](https://github.com/anthropics/claude-code/releases/tag/v2.1.80) 及以上版本的额度字段。在「平台管理」确认版本并开启采集。
-- 启用时备份完整 statusLine 配置，链式调用原命令。卸载时若检测到外部修改，会保留文件。旧版钩子只有命令备份时按原命令恢复。
-- 新的状态栏数据会写入 `~/.config/agentbar/cache/claude-code.json`。应用监听缓存替换，手动刷新只重读本地状态，不发送新对话。可用字段取决于登录方式和套餐。
+需要 agy 1.5.22 或更新版本。使用 Homebrew 安装后，在终端运行 agy 并完成账号登录。
+
+```bash
+brew install --cask antigravity-cli
+agy
+```
+
+已有 Homebrew 安装时可用 `brew upgrade --cask antigravity-cli` 升级。agentBar 使用 [Google 官方额度命令](https://antigravity.google/docs/cli/commands/usage/) `agy usage --json`，不发送提示词。Gemini API Key 登录无法查询账号额度，部分企业账户也可能不提供分模型读数。
+
+| 看到的情况 | 如何处理 |
+| --- | --- |
+| 只有 Gemini | 点「更多模型」核对其他分组。若仅有第三方读数，卡片会标明相应模型。未返回的额度不会补成 0%。 |
+| 网络异常 | 等待自动重试或检查代理。优先使用「密钥与代理」中的手动代理，其次是进程环境变量和系统静态代理。 |
+| 已暂停 | 复制卡片上的登录命令，在终端完成登录后点卡片「重试」。重启和刷新全部均保留暂停。从 0.3.2 升级时会静默复查旧标记。 |
+| 需要单独诊断 | 运行 `/Applications/agentBar.app/Contents/MacOS/agentBar --diagnose antigravity`。仅检查已启用的反重力，跳过本地缓存，不改变运行中的暂停状态。 |
+
+也可由可信脚本按下文的标准 JSON 格式写入 `~/.config/agentbar/cache/antigravity.json`。
+
+### 3. Claude Code
+
+使用 [Claude Code 2.1.80](https://github.com/anthropics/claude-code/releases/tag/v2.1.80) 或更新版本，在「平台管理」点「一键开启」。macOS 版会备份完整的 `statusLine` 配置并链式调用原命令。卸载时检测到外部修改会保留文件。旧版钩子只有命令备份时，会恢复原命令。
+
+下一次 Claude Code 收到响应并提供额度字段后，数据会写入 `~/.config/agentbar/cache/claude-code.json`。手动刷新只重读本地状态，不发送新对话。可用字段取决于登录方式和套餐。
 
 ### 4. DeepSeek
-- 前往 [DeepSeek 开放平台](https://platform.deepseek.com) 获取 API Key；
-- 打开「设置 → 密钥与代理」，粘贴到 **DeepSeek API Key**，直接点击输入框旁的 **「测试」** 按钮即可当场查看余额或中文报错原因；
-- 测试只使用当前输入。确认后点击 **「保存并刷新相关平台」**，再到「平台管理」确认 DeepSeek 已勾选。
+
+前往 [DeepSeek 开放平台](https://platform.deepseek.com) 获取 API Key。在「设置 → 密钥与代理」输入后点「测试」，查看余额或错误原因。测试不会保存草稿。确认后点「保存并刷新相关平台」，再到「平台管理」开启 DeepSeek。
 
 ### 5. Cursor / OpenCode
-- 新配置需要在「平台管理」中勾选。Cursor 显示团队支出相对本机参考预算的比例。
-- **Cursor**：团队/企业版可在「设置 → 密钥与代理」填入 Cursor Admin API Key 及月度预算；
-- **OpenCode**：可在「设置 → 密钥与代理」填入输出标准 JSON 的本机命令，或直接写入 `~/.config/agentbar/cache/opencode.json`。
 
----
+在「平台管理」开启要使用的平台，在「密钥与代理」配置对应项目。
 
-## 二、自定义排序（把最常用的 3 个排最前面）
+- Cursor 团队版或企业版需填写 Admin API Key 和月度预算。进度条以本机设定的预算为参考。
+- OpenCode 可填写输出标准 JSON 的本机命令，也可直接写入 `~/.config/agentbar/cache/opencode.json`。
 
-1. 打开「设置 → 平台管理」，确认 **「自定义平台排序」** 开关为开启状态；
-2. 在「平台列表」中按住左侧 `≡` 拖拽手柄上下拖动，或点击右侧 `↑ / ↓` 按钮微调；
-3. 主面板默认一屏完整展示前 3 个平台，超过 3 个自动出现滚动条。
+## 二、调整排序
 
----
+在「设置 → 平台管理」开启「自定义平台排序」，按住左侧 `≡` 拖动，或用右侧上下箭头微调。常用平台可放在前三位。实际可见数量会随卡片高度变化。
 
-## 三、10 秒导入新平台（无需改代码）
+## 三、导入扩展平台
 
-点击主面板底栏 **「+ 导入平台」**（或「设置 → 扩展平台」），直接选用内置一键模板：
+点面板底栏「+ 导入平台」或进入「设置 → 扩展平台」。选用模板后，填入所需的密钥或命令，点「立即测试采集」核对结果再保存。
 
-1. **硅基流动（SiliconFlow）**：`https://api.siliconflow.cn/v1/user/info` → 路径 `data.totalBalance`
-2. **Kimi / Moonshot**：`https://api.moonshot.cn/v1/users/me/balance` → 路径 `data.available_balance`
-3. **OpenRouter**：`https://openrouter.ai/api/v1/credits` → 路径 `data.total_credits`
-4. **自定义 CLI / OpenCode 插件**：任意可执行命令或脚本
-5. **通用 HTTP 接口 / 中转站（OneAPI / NewAPI）**：任意返回 JSON 的 GET 接口
+| 模板 | 接口或命令 | 数值路径 |
+| --- | --- | --- |
+| 硅基流动 | `https://api.siliconflow.cn/v1/user/info` | `data.totalBalance` |
+| Kimi / Moonshot | `https://api.moonshot.cn/v1/users/me/balance` | `data.available_balance` |
+| OpenRouter | `https://openrouter.ai/api/v1/credits` | `data.total_credits`（累计额度） |
+| 自定义 CLI / OpenCode | 可信的本机命令或脚本 | 通过标准输出返回下方 JSON |
+| 通用 HTTP 接口 / 中转站 | 返回 JSON 的 GET 接口 | 按接口填写，支持数组下标 |
 
-每次填写后均可先点 **「立即测试采集」** 确认返回数值正确再保存。
+新建草稿时，模板使用当前语言提供默认名称。已保存的平台名称、标签和命令会保留原文。修改测试草稿会清除旧结果。若只想暂时隐藏平台，可在「平台管理」关闭显示，无需删除配置。
 
----
+## 四、命令与本地缓存的 JSON 格式
 
-## 四、标准 JSON 交换协议（命令模式 & 本地缓存通用）
+以下时间仅用于说明格式。运行时请使用实际采集时间与重置时间，过期示例会显示「待同步」。
 
 ```json
 {
@@ -88,7 +90,7 @@
 }
 ```
 
-余额型窗口格式：
+余额窗口可按下例提供金额、币种、参考满额和明细。
 
 ```json
 {
@@ -105,4 +107,4 @@
 }
 ```
 
-所有自定义平台均保存在本机 `~/.config/agentbar/providers.json`，支持手动编辑、备份与分享。
+macOS 自定义平台保存在 `~/.config/agentbar/providers.json`。其中可能包含密钥、私人接口和命令参数。请妥善保管备份，分享模板时先移除敏感信息。

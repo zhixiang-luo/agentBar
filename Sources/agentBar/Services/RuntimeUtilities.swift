@@ -75,8 +75,8 @@ enum ShellRunner {
                         }
                     }
                     let deadline = DispatchWorkItem {
-                        if completion.finish(ShellResult(exitCode: 124, stdout: "", stderr: "timeout")), process.isRunning {
-                            process.terminate()
+                        completion.finish(ShellResult(exitCode: 124, stdout: "", stderr: "timeout")) {
+                            if process.isRunning { process.terminate() }
                         }
                     }
                     DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: deadline)
@@ -199,13 +199,15 @@ private final class ShellCompletion {
     init(_ continuation: CheckedContinuation<ShellResult, Never>) { self.continuation = continuation }
 
     @discardableResult
-    func finish(_ result: ShellResult) -> Bool {
+    func finish(_ result: ShellResult, beforeResume: () -> Void = {}) -> Bool {
         lock.lock()
         let target = continuation
         continuation = nil
         lock.unlock()
-        target?.resume(returning: result)
-        return target != nil
+        guard let target else { return false }
+        beforeResume()
+        target.resume(returning: result)
+        return true
     }
 }
 

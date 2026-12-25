@@ -8,6 +8,7 @@ struct AppConfig: Codable, Equatable {
     var refreshIntervalMinutes: Int
     var showUsedInsteadOfRemaining: Bool
     var appearanceMode: AppAppearanceMode
+    var language: AppLanguage = .simplifiedChinese
     var tokenUsageEnabled = true
     var lowQuotaAlerts = false
     var proxyURL: String
@@ -86,6 +87,7 @@ struct AppConfig: Codable, Equatable {
         self.refreshIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .refreshIntervalMinutes) ?? d.refreshIntervalMinutes
         self.showUsedInsteadOfRemaining = try c.decodeIfPresent(Bool.self, forKey: .showUsedInsteadOfRemaining) ?? d.showUsedInsteadOfRemaining
         self.appearanceMode = try c.decodeIfPresent(AppAppearanceMode.self, forKey: .appearanceMode) ?? d.appearanceMode
+        self.language = (try? c.decode(AppLanguage.self, forKey: .language)) ?? .simplifiedChinese
         self.tokenUsageEnabled = try c.decodeIfPresent(Bool.self, forKey: .tokenUsageEnabled) ?? true
         self.lowQuotaAlerts = try c.decodeIfPresent(Bool.self, forKey: .lowQuotaAlerts) ?? false
         self.proxyURL = try c.decodeIfPresent(String.self, forKey: .proxyURL) ?? d.proxyURL
@@ -126,8 +128,8 @@ enum CustomProviderMode: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .command: return "本地命令（输出标准 JSON）"
-        case .httpJSON: return "HTTP 接口（提取余额或额度）"
+        case .command: return tr("本地命令（输出标准 JSON）")
+        case .httpJSON: return tr("HTTP 接口（提取余额或额度）")
         }
     }
 }
@@ -141,9 +143,9 @@ enum CustomHTTPValueKind: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .balance: return "账户余额"
-        case .usedPercent: return "已用百分比（0-100）"
-        case .remainingPercent: return "剩余百分比（0-100）"
+        case .balance: return tr("账户余额")
+        case .usedPercent: return tr("已用百分比（0-100）")
+        case .remainingPercent: return tr("剩余百分比（0-100）")
         }
     }
 }
@@ -173,8 +175,8 @@ struct CustomProviderConfig: Identifiable, Codable, Equatable {
     static func commandTemplate() -> CustomProviderConfig {
         CustomProviderConfig(
             id: "custom-\(UUID().uuidString.prefix(6).lowercased())",
-            name: "自定义 Agent",
-            badge: "命令扩展",
+            name: tr("自定义 Agent"),
+            badge: tr("命令扩展"),
             accentHex: "#38BDF8",
             enabled: true,
             mode: .command,
@@ -184,7 +186,7 @@ struct CustomProviderConfig: Identifiable, Codable, Equatable {
             authHeaderPrefix: "Bearer ",
             authToken: "",
             jsonPath: "",
-            windowLabel: "5 小时额度",
+            windowLabel: tr("5 小时额度"),
             valueKind: .usedPercent,
             currency: "CNY",
             balanceCap: 50.0
@@ -194,8 +196,8 @@ struct CustomProviderConfig: Identifiable, Codable, Equatable {
     static func httpTemplate() -> CustomProviderConfig {
         CustomProviderConfig(
             id: "custom-\(UUID().uuidString.prefix(6).lowercased())",
-            name: "自定义 API 平台",
-            badge: "接口余额",
+            name: tr("自定义 API 平台"),
+            badge: tr("接口余额"),
             accentHex: "#A78BFA",
             enabled: true,
             mode: .httpJSON,
@@ -205,7 +207,7 @@ struct CustomProviderConfig: Identifiable, Codable, Equatable {
             authHeaderPrefix: "Bearer ",
             authToken: "",
             jsonPath: "data.balance",
-            windowLabel: "账户余额",
+            windowLabel: tr("账户余额"),
             valueKind: .balance,
             currency: "CNY",
             balanceCap: 100.0

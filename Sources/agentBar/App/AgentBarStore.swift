@@ -50,6 +50,7 @@ final class AgentBarStore: ObservableObject {
         self.antigravityPaused = store.antigravityLoginPaused
         self.autoStart = autoStart
         let initial = store.loadConfig()
+        AppLanguage.current = initial.language
         let providers = store.loadCustomProviders()
         self.saved = initial
         self.savedCustom = providers
@@ -221,6 +222,15 @@ final class AgentBarStore: ObservableObject {
         invalidate(changed)
     }
 
+    func setLanguage(_ language: AppLanguage) {
+        guard config.language != language else { return }
+        AppLanguage.current = language
+        config.language = language
+        saved.language = language
+        store.saveConfig(config)
+        SettingsWindowController.shared.updateTitle()
+    }
+
     func setAlerts(_ on: Bool) {
         alertError = nil
         if !on {
@@ -276,28 +286,28 @@ final class AgentBarStore: ObservableObject {
     var allHidden: Bool { enabled.isEmpty }
 
     func header(at now: Date) -> String {
-        if isPreviewingDemo { return "示例" }
-        if isRefreshing { return activeSnapshots.isEmpty ? "正在检查…" : "刷新中…" }
-        if allHidden { return "全部隐藏" }
-        if activeSnapshots.isEmpty { return "尚未接入" }
-        if activeSnapshots.allSatisfy({ $0.status != .active }) { return "暂时无法更新" }
+        if isPreviewingDemo { return tr("示例") }
+        if isRefreshing { return activeSnapshots.isEmpty ? tr("正在检查…") : tr("刷新中…") }
+        if allHidden { return tr("全部隐藏") }
+        if activeSnapshots.isEmpty { return tr("尚未接入") }
+        if activeSnapshots.allSatisfy({ $0.status != .active }) { return tr("暂时无法更新") }
         let pending = activeSnapshots.filter {
             $0.status != .active || $0.stale(at: now, interval: config.refreshIntervalMinutes) || $0.hasExpiredWindow(at: now)
         }
-        if !pending.isEmpty { return pending.count == activeSnapshots.count ? "待同步" : "部分未更新" }
+        if !pending.isEmpty { return pending.count == activeSnapshots.count ? tr("待同步") : tr("部分未更新") }
         return QuotaTimeFormatter.relativeUpdateText(from: lastRefreshDate, now: now)
     }
 
     var menuHint: String {
         let now = Date()
         let choices = snapshots.filter { $0.status == .active && !$0.stale(at: now, interval: config.refreshIntervalMinutes) }
-            .flatMap { snap in snap.panelWindows.map { (snap.name, $0) } }
-            .filter { _, win in
+            .flatMap { snap in snap.panelWindows.map { (snap.panelName, snap.usesBuiltInLabels ? tr($0.label) : $0.label, $0) } }
+            .filter { _, _, win in
                 if case .percentage = win.kind { return !win.isUnlimited && !win.expired(at: now) }
                 return false
             }
-        guard let (name, win) = choices.min(by: { $0.1.remainingRatio < $1.1.remainingRatio }) else { return "agentBar · " + header(at: now) }
-        return "\(name) · \(win.label) · \(win.formattedPrimaryValue(showUsed: config.showUsedInsteadOfRemaining))"
+        guard let (name, label, win) = choices.min(by: { $0.2.remainingRatio < $1.2.remainingRatio }) else { return "agentBar · " + header(at: now) }
+        return "\(name) · \(label) · \(win.formattedPrimaryValue(showUsed: config.showUsedInsteadOfRemaining))"
     }
 
     private func watchCodexAccount() {

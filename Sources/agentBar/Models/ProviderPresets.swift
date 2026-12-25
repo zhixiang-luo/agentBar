@@ -9,6 +9,16 @@ struct ProviderPreset: Identifiable {
     let docHint: String
     let template: CustomProviderConfig
 
+    // Only a new draft receives localized defaults. Existing names and configuration stay untouched.
+    func makeDraft() -> CustomProviderConfig {
+        var copy = template
+        copy.id = "\(template.id)-\(UUID().uuidString.prefix(4).lowercased())"
+        copy.name = tr(template.name)
+        copy.badge = tr(template.badge)
+        copy.windowLabel = tr(template.windowLabel)
+        return copy
+    }
+
     static let all: [ProviderPreset] = [
         ProviderPreset(
             id: "preset-siliconflow",

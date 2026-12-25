@@ -36,7 +36,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             defer: false
         )
         newWindow.delegate = self
-        newWindow.title = "agentBar 设置"
+        newWindow.title = tr("agentBar 设置")
         newWindow.titlebarAppearsTransparent = true
         newWindow.appearance = store.config.appearanceMode.nsAppearance
         newWindow.isReleasedWhenClosed = false
@@ -54,6 +54,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         viewModel?.detailID = nil
         viewModel?.credentialDraft = .default
         viewModel?.deepseekTestMessage = nil
+    }
+
+    func updateTitle() {
+        window?.title = tr("agentBar 设置")
     }
 
     func applyAppearance(_ mode: AppAppearanceMode) {

@@ -11,10 +11,10 @@ enum SettingsTab: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .providers: return "平台管理"
-        case .usage: return "使用量"
-        case .credentials: return "密钥与代理"
-        case .extensions: return "扩展平台"
+        case .providers: return tr("平台管理")
+        case .usage: return tr("使用量")
+        case .credentials: return tr("密钥与代理")
+        case .extensions: return tr("扩展平台")
         }
     }
 }
@@ -105,14 +105,14 @@ struct QuotaWindow: Identifiable, Codable, Equatable {
     }
 
     func formattedPrimaryValue(showUsed: Bool, now: Date = Date()) -> String {
-        guard !expired(at: now) else { return "待同步" }
-        if isUnlimited { return "无限额度" }
+        guard !expired(at: now) else { return tr("待同步") }
+        if isUnlimited { return tr("无限额度") }
         switch kind {
         case .percentage:
             let number = showUsed ? usedPercent : remainingPercent
-            guard number.isFinite else { return "待同步" }
+            guard number.isFinite else { return tr("待同步") }
             let value = number > 0 && number < 0.5 ? "<1" : (number >= 99.5 && number < 100 ? ">99" : "\(Int(number.rounded()))")
-            return (showUsed ? "已用 " : "剩余 ") + value + "%"
+            return tr(showUsed ? "已用 {0}%" : "剩余 {0}%", value)
         case .balance(let amount, let currency, _):
             let symbol = Self.currencySymbol(for: currency)
             return String(format: "%@%.2f", symbol, amount)
@@ -221,9 +221,9 @@ enum QuotaTimeFormatter {
     ) -> String? {
         guard let date else { return nil }
         let interval = date.timeIntervalSince(now)
-        if interval <= 0 { return "已到重置时间，等待新数据" }
+        if interval <= 0 { return tr("已到重置时间，等待新数据") }
         if interval <= 60 {
-            return "即将重置"
+            return tr("即将重置")
         }
 
         let totalMinutes = Int(interval / 60)
@@ -232,6 +232,18 @@ enum QuotaTimeFormatter {
         let days = totalHours / 24
         let remHours = totalHours % 24
         let isMonthly = (windowLabel ?? "").contains("月")
+
+        if AppLanguage.current != .simplifiedChinese {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.locale = AppLanguage.current.locale
+            let formatter = DateComponentsFormatter()
+            formatter.calendar = calendar
+            formatter.unitsStyle = .abbreviated
+            formatter.zeroFormattingBehavior = .dropAll
+            formatter.allowedUnits = days > 0 ? (isMonthly ? [.day] : [.day, .hour]) : [.hour, .minute]
+            let duration = days > 0 && isMonthly ? Double(days + (remHours >= 12 ? 1 : 0)) * 86400 : interval
+            return tr("还剩 {0} 重置", formatter.string(from: duration) ?? absolute(date))
+        }
 
         // 月度周期（>= 1 天）：直接显示“本月还剩 X 天重置”
         if isMonthly && days >= 1 {
@@ -259,23 +271,34 @@ enum QuotaTimeFormatter {
 
     static func age(_ date: Date, now: Date = Date()) -> String {
         let seconds = now.timeIntervalSince(date)
-        if date == .distantPast || seconds < -60 { return "时间未知" }
-        if seconds < 60 { return "不足 1 分钟前" }
+        if date == .distantPast || seconds < -60 { return tr("时间未知") }
+        if seconds < 60 { return tr("不足 1 分钟前") }
+        if AppLanguage.current != .simplifiedChinese {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.locale = AppLanguage.current.locale
+            formatter.unitsStyle = .abbreviated
+            return formatter.localizedString(for: date, relativeTo: now)
+        }
         if seconds < 3600 { return "\(Int(seconds / 60)) 分钟前" }
         if seconds < 86400 { return "\(Int(seconds / 3600)) 小时前" }
         return "\(Int(seconds / 86400)) 天前"
     }
 
     static func absolute(_ date: Date) -> String {
-        if date == .distantPast { return "时间未知" }
-        return date.formatted(.dateTime.month().day().weekday().hour().minute().locale(Locale(identifier: "zh_CN")))
+        if date == .distantPast { return tr("时间未知") }
+        return date.formatted(.dateTime.month().day().weekday().hour().minute().locale(AppLanguage.current.locale))
     }
 
     static func relativeUpdateText(from date: Date?, now: Date = Date()) -> String {
-        guard let date else { return "尚未刷新" }
+        guard let date else { return tr("尚未刷新") }
         let seconds = Int(now.timeIntervalSince(date))
         if seconds < 15 {
-            return "刚刚更新"
+            return tr("刚刚更新")
+        } else if AppLanguage.current != .simplifiedChinese {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.locale = AppLanguage.current.locale
+            formatter.unitsStyle = .abbreviated
+            return tr("上次更新 {0}", formatter.localizedString(for: date, relativeTo: now))
         } else if seconds < 60 {
             return "\(seconds) 秒前更新"
         } else if seconds < 3600 {

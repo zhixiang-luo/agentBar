@@ -44,6 +44,7 @@ final class CustomEditorViewModel: ObservableObject {
     }
     @Published var docHint: String?
     @Published var testStatus: String?
+    @Published var testSucceeded = false
     @Published var isTesting: Bool = false
 
     init(draft: CustomProviderConfig, docHint: String? = nil) {
@@ -73,9 +74,11 @@ struct SettingsView: View {
                             viewModel.selectedTab = tab
                         } label: {
                             Text(tab.title)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                                 .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                                 .foregroundStyle(isSelected ? theme.textPrimary : theme.textSecondary)
-                                .padding(.horizontal, 16)
+                                .padding(.horizontal, 10)
                                 .padding(.vertical, 5.5)
                                 .background(
                                     RoundedRectangle(cornerRadius: 6.5, style: .continuous)
@@ -114,7 +117,8 @@ struct SettingsView: View {
                         extensionsTab
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.vertical, viewModel.selectedTab == .credentials ? 12 : 20)
             }
 
             .id(viewModel.selectedTab)
@@ -122,14 +126,16 @@ struct SettingsView: View {
             if viewModel.selectedTab == .credentials {
                 HairlineDivider(color: theme.divider)
                 HStack {
-                    Text("仅保存到本机，显示哪些平台可在「平台管理」勾选")
+                    Text(tr("仅保存到本机，显示哪些平台可在「平台管理」勾选"))
                         .font(.system(size: 11))
                         .foregroundStyle(theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    Button("保存并刷新相关平台") {
+                    Button(tr("保存并刷新相关平台")) {
                         store.saveCredentials(viewModel.credentialDraft)
                     }
                     .buttonStyle(.borderedProminent)
+                    .fixedSize(horizontal: true, vertical: false)
                     .keyboardShortcut("s", modifiers: .command)
                     .controlSize(.regular)
                 }
@@ -140,6 +146,8 @@ struct SettingsView: View {
         .frame(width: 560, height: 520)
         .background(theme.settingsCanvas)
         .preferredColorScheme(store.config.appearanceMode.preferredColorScheme)
+        .environment(\.locale, store.config.language.locale)
+        .id(store.config.language)
         .sheet(isPresented: $viewModel.isPresentingEditor) {
             if let editorVM = viewModel.editorViewModel {
                 CustomProviderEditorSheet(
@@ -159,6 +167,7 @@ struct SettingsView: View {
                     }
                 )
                 .preferredColorScheme(store.config.appearanceMode.preferredColorScheme)
+                .environment(\.locale, store.config.language.locale)
             }
         }
     }
@@ -167,19 +176,19 @@ struct SettingsView: View {
 
     private var providersTab: some View {
         VStack(alignment: .leading, spacing: 18) {
-            nativeGroup(title: "通用") {
+            nativeGroup(title: tr("通用")) {
                 VStack(spacing: 0) {
                     nativeRow {
                         VStack(alignment: .leading, spacing: 1.5) {
-                            Text("外观模式")
+                            Text(tr("外观模式"))
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(theme.textPrimary)
-                            Text("默认浅色，可切换深色或跟随系统昼夜变化")
+                            Text(tr("默认浅色，可切换深色或跟随系统昼夜变化"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(theme.textMuted)
                         }
                         Spacer()
-                        Picker("外观模式", selection: Binding(
+                        Picker(tr("外观模式"), selection: Binding(
                             get: { store.config.appearanceMode },
                             set: {
                                 store.config.appearanceMode = $0
@@ -192,6 +201,24 @@ struct SettingsView: View {
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
+                        .frame(width: 230)
+                    }
+
+                    HairlineDivider(color: theme.divider).padding(.leading, 14)
+                    nativeRow {
+                        Text(tr("界面语言"))
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(theme.textPrimary)
+                        Spacer()
+                        Picker(tr("界面语言"), selection: Binding(
+                            get: { store.config.language },
+                            set: { store.setLanguage($0) }
+                        )) {
+                            ForEach(AppLanguage.allCases, id: \.self) { language in
+                                Text(verbatim: language.nativeName).tag(language)
+                            }
+                        }
+                        .labelsHidden()
                         .frame(width: 196)
                     }
 
@@ -199,15 +226,15 @@ struct SettingsView: View {
 
                     nativeRow {
                         VStack(alignment: .leading, spacing: 1.5) {
-                            Text("自动隐藏未检测到的平台")
+                            Text(tr("自动隐藏未检测到的平台"))
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(theme.textPrimary)
-                            Text("未检测到的平台不展示，待接入项仍可展开")
+                            Text(tr("未检测到的平台不展示，待接入项仍可展开"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(theme.textMuted)
                         }
                         Spacer()
-                        Toggle("自动隐藏未检测到的平台", isOn: Binding(
+                        Toggle(tr("自动隐藏未检测到的平台"), isOn: Binding(
                             get: { store.config.hideUnconfiguredProviders },
                             set: {
                                 store.config.hideUnconfiguredProviders = $0
@@ -223,15 +250,15 @@ struct SettingsView: View {
 
                     nativeRow {
                         VStack(alignment: .leading, spacing: 1.5) {
-                            Text("自定义平台排序")
+                            Text(tr("自定义平台排序"))
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(theme.textPrimary)
-                            Text("开启后可拖拽下方平台调整顺序，将最常用的排到前 3 位")
+                            Text(tr("开启后可拖拽下方平台调整顺序，将最常用的排到前 3 位"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(theme.textMuted)
                         }
                         Spacer()
-                        Toggle("自定义平台排序", isOn: Binding(
+                        Toggle(tr("自定义平台排序"), isOn: Binding(
                             get: { store.config.enableCustomOrder },
                             set: {
                                 store.config.enableCustomOrder = $0
@@ -246,34 +273,33 @@ struct SettingsView: View {
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
 
                     nativeRow {
-                        Text("自动刷新间隔")
+                        Text(tr("自动刷新间隔"))
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(theme.textPrimary)
                         Spacer()
-                        Picker("自动刷新间隔", selection: Binding(
+                        Picker(tr("自动刷新间隔"), selection: Binding(
                             get: { store.config.refreshIntervalMinutes },
                             set: {
                                 store.config.refreshIntervalMinutes = $0
                                 store.saveConfig()
                             }
                         )) {
-                            Text("每 1 分钟").tag(1)
-                            Text("每 3 分钟").tag(3)
-                            Text("每 5 分钟").tag(5)
-                            Text("每 10 分钟").tag(10)
+                            ForEach([1, 3, 5, 10], id: \.self) { minutes in
+                                Text(tr("每 {0} 分钟", minutes)).tag(minutes)
+                            }
                         }
                         .labelsHidden()
-                        .frame(width: 112)
+                        .frame(width: 160)
                     }
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
                     nativeRow {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("本机用量统计").font(.system(size: 12.5, weight: .medium))
-                            Text("进入使用量页时读取最近 30 天的本机记录，关闭后清空统计缓存")
+                            Text(tr("本机用量统计")).font(.system(size: 12.5, weight: .medium))
+                            Text(tr("进入使用量页时读取最近 30 天的本机记录，关闭后清空统计缓存"))
                                 .font(.system(size: 11)).foregroundStyle(theme.textMuted)
                         }
                         Spacer()
-                        Toggle("本机用量统计", isOn: Binding(
+                        Toggle(tr("本机用量统计"), isOn: Binding(
                             get: { store.config.tokenUsageEnabled },
                             set: { enabled in
                                 if !enabled { viewModel.usage.reset() }
@@ -285,22 +311,23 @@ struct SettingsView: View {
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
                     nativeRow {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("低额度提醒").font(.system(size: 12.5, weight: .medium))
-                            Text(store.alertError ?? "剩余不超过 20% 时提醒，每个有明确重置时间的窗口每周期一次")
+                            Text(tr("低额度提醒")).font(.system(size: 12.5, weight: .medium))
+                            Text(tr(store.alertError ?? "剩余不超过 20% 时提醒，每个有明确重置时间的窗口每周期一次"))
                                 .font(.system(size: 11)).foregroundStyle(store.alertError == nil ? theme.textMuted : theme.errorText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
-                        Toggle("低额度提醒", isOn: Binding(get: { store.config.lowQuotaAlerts }, set: store.setAlerts))
+                        Toggle(tr("低额度提醒"), isOn: Binding(get: { store.config.lowQuotaAlerts }, set: store.setAlerts))
                             .labelsHidden().toggleStyle(.switch).controlSize(.small)
                     }
                 }
             }
 
-            nativeGroup(title: store.config.enableCustomOrder ? "平台列表（可拖拽排序，点击状态查看明细）" : "平台列表") {
+            nativeGroup(title: tr(store.config.enableCustomOrder ? "平台列表（可拖拽排序，点击状态查看明细）" : "平台列表")) {
                 let items = store.orderedAllDescriptors
                 VStack(spacing: 0) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { idx, desc in
+                        let displayName = desc.isCustom ? desc.name : tr(desc.name)
                         let rowView = nativeRow {
                             HStack(spacing: 9) {
                                 if store.config.enableCustomOrder {
@@ -316,7 +343,10 @@ struct SettingsView: View {
 
                                 VStack(alignment: .leading, spacing: 1.5) {
                                     HStack(spacing: 6) {
-                                        Text(desc.name)
+                                        Text(verbatim: displayName)
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                            .help(displayName)
                                             .font(.system(size: 12.5, weight: .medium))
                                             .foregroundStyle(theme.textPrimary)
                                         statusPill(for: desc.id)
@@ -324,7 +354,7 @@ struct SettingsView: View {
                                             pillTag("自定义", color: theme.actionBlue)
                                         }
                                     }
-                                    Text(desc.subtitle)
+                                    Text(desc.isCustom ? desc.subtitle : tr(desc.subtitle))
                                         .font(.system(size: 11))
                                         .foregroundStyle(theme.textMuted)
                                 }
@@ -344,7 +374,7 @@ struct SettingsView: View {
                                             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel("上移\(desc.name)")
+                                    .accessibilityLabel(tr("上移{0}", displayName))
                                     .disabled(idx == 0)
 
                                     Button {
@@ -358,13 +388,13 @@ struct SettingsView: View {
                                             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel("下移\(desc.name)")
+                                    .accessibilityLabel(tr("下移{0}", displayName))
                                     .disabled(idx == items.count - 1)
                                 }
                                 .padding(.trailing, 4)
                             }
 
-                            Toggle("显示\(desc.name)", isOn: Binding(
+                            Toggle(tr("显示{0}", displayName), isOn: Binding(
                                 get: {
                                     if desc.isCustom {
                                         return store.customProviders.first(where: { $0.id == desc.id })?.enabled ?? true
@@ -414,10 +444,10 @@ struct SettingsView: View {
                 }
             }
 
-            nativeGroup(title: "Claude Code 实时采集钩子") {
+            nativeGroup(title: tr("Claude Code 实时采集钩子")) {
                 nativeRow {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(store.claudeHookInstalled ? "已开启官方 statusLine 同步" : "尚未开启实时采集钩子")
+                        Text(tr(store.claudeHookInstalled ? "已开启官方 statusLine 同步" : "尚未开启实时采集钩子"))
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(store.claudeHookInstalled ? theme.healthText(for: .good) : theme.textPrimary)
                         Text(claudeHint)
@@ -426,12 +456,12 @@ struct SettingsView: View {
                     }
                     Spacer()
                     if store.claudeHookInstalled {
-                        Button("卸载") {
+                        Button(tr("卸载")) {
                             store.uninstallClaudeHook()
                         }
                         .controlSize(.small)
                     } else {
-                        Button("一键开启") {
+                        Button(tr("一键开启")) {
                             store.installClaudeHook()
                         }
                         .buttonStyle(.borderedProminent)
@@ -441,14 +471,14 @@ struct SettingsView: View {
                 }
             }
             if let message = store.statusBannerMessage {
-                Text(message).font(.caption).foregroundStyle(store.bannerFailed ? theme.errorText : theme.textSecondary)
+                Text(tr(message)).font(.caption).foregroundStyle(store.bannerFailed ? theme.errorText : theme.textSecondary)
             }
         }
     }
 
     private var claudeHint: String {
-        if let hint = store.snapshot(for: "claude-code")?.explanation { return hint }
-        return "从 statusLine 读取订阅额度，不主动发送对话。需要 2.1.80 或更新版本。"
+        if let hint = store.snapshot(for: "claude-code")?.explanation { return tr(hint) }
+        return tr("从 statusLine 读取订阅额度，不主动发送对话。需要 2.1.80 或更新版本。")
     }
 
     @ViewBuilder
@@ -472,8 +502,8 @@ struct SettingsView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityHint("显示来源与检查时间")
-            .help("查看数据来源、额度明细和同步状态")
+            .accessibilityHint(tr("显示来源与检查时间"))
+            .help(tr("查看数据来源、额度明细和同步状态"))
             .popover(isPresented: Binding(get: { viewModel.detailID == id }, set: { if !$0 { viewModel.detailID = nil } })) {
                 QuotaDetails(snapshot: snap, checkedAt: store.checkedAt[id], showUsed: store.config.showUsedInsteadOfRemaining,
                              busy: store.refreshingIDs.contains(id)) {
@@ -486,7 +516,9 @@ struct SettingsView: View {
     }
 
     private func pillTag(_ text: String, color: Color) -> some View {
-        Text(text)
+        Text(tr(text))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(color)
             .padding(.horizontal, 6)
@@ -498,15 +530,15 @@ struct SettingsView: View {
     // MARK: - 密钥与代理
 
     private var credentialsTab: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            nativeGroup(title: "DeepSeek 官方余额") {
+        VStack(alignment: .leading, spacing: 12) {
+            nativeGroup(title: tr("DeepSeek 官方余额")) {
                 VStack(spacing: 0) {
-                    nativeFieldRow(label: "API Key", hint: "前往 platform.deepseek.com 创建") {
+                    nativeFieldRow(label: tr("API Key"), hint: tr("前往 platform.deepseek.com 创建")) {
                         HStack(spacing: 6) {
                             SecureField("sk-...", text: $viewModel.credentialDraft.deepseekAPIKey)
                                 .textFieldStyle(.roundedBorder)
-                                .frame(width: 196)
-                            Button(viewModel.isTestingDeepSeek ? "测试中" : "测试") {
+                                .frame(maxWidth: .infinity)
+                            Button(tr(viewModel.isTestingDeepSeek ? "测试中…" : "测试")) {
                                 viewModel.isTestingDeepSeek = true
                                 viewModel.deepseekTestMessage = nil
                                 let draft = viewModel.credentialDraft
@@ -518,7 +550,7 @@ struct SettingsView: View {
                                     case .active:
                                         let val = snap.windows.map { $0.formattedPrimaryValue(showUsed: false) }.joined(separator: " / ")
                                         viewModel.deepseekTestIsSuccess = true
-                                        viewModel.deepseekTestMessage = "连接成功，当前余额：\(val)"
+                                        viewModel.deepseekTestMessage = val
                                     case .error(let msg):
                                         viewModel.deepseekTestIsSuccess = false
                                         viewModel.deepseekTestMessage = msg
@@ -532,8 +564,10 @@ struct SettingsView: View {
                                 }
                             }
                             .controlSize(.small)
+                            .fixedSize(horizontal: true, vertical: false)
                             .disabled(viewModel.isTestingDeepSeek || viewModel.credentialDraft.deepseekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
+                        .frame(width: 240)
                     }
 
                     if let msg = viewModel.deepseekTestMessage {
@@ -542,7 +576,7 @@ struct SettingsView: View {
                             Image(systemName: viewModel.deepseekTestIsSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                                 .font(.system(size: 11))
                                 .foregroundStyle(viewModel.deepseekTestIsSuccess ? theme.healthText(for: .good) : theme.healthText(for: .critical))
-                            Text(msg)
+                            Text(viewModel.deepseekTestIsSuccess ? tr("连接成功，当前余额为 {0}", msg) : tr(msg))
                                 .font(.system(size: 11))
                                 .foregroundStyle(viewModel.deepseekTestIsSuccess ? theme.healthText(for: .good) : theme.errorText)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -553,7 +587,7 @@ struct SettingsView: View {
                     }
 
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
-                    nativeFieldRow(label: "进度条参考满额", hint: "用于绿/黄/红比例折算") {
+                    nativeFieldRow(label: tr("进度条参考满额"), hint: tr("用于绿/黄/红比例折算")) {
                         TextField("50", value: $viewModel.credentialDraft.deepseekReferenceCap, format: .number)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 90)
@@ -561,30 +595,30 @@ struct SettingsView: View {
                 }
             }
 
-            nativeGroup(title: "Cursor 与 OpenCode") {
+            nativeGroup(title: tr("Cursor 与 OpenCode")) {
                 VStack(spacing: 0) {
-                    nativeFieldRow(label: "Cursor API Key", hint: "团队/企业版 Admin Key") {
+                    nativeFieldRow(label: tr("Cursor API Key"), hint: tr("团队/企业版 Admin Key")) {
                         SecureField("key_...", text: $viewModel.credentialDraft.cursorAPIKey)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 240)
                     }
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
-                    nativeFieldRow(label: "Cursor 月度预算", hint: "单位：美元（USD）") {
+                    nativeFieldRow(label: tr("Cursor 月度预算"), hint: tr("单位：美元（USD）")) {
                         TextField("20", value: $viewModel.credentialDraft.cursorMonthlyBudgetUSD, format: .number)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 90)
                     }
                     HairlineDivider(color: theme.divider).padding(.leading, 14)
-                    nativeFieldRow(label: "OpenCode 命令", hint: "输出标准额度 JSON") {
-                        TextField("可选命令", text: $viewModel.credentialDraft.opencodeCommand)
+                    nativeFieldRow(label: tr("OpenCode 命令"), hint: tr("输出标准额度 JSON")) {
+                        TextField(tr("可选命令"), text: $viewModel.credentialDraft.opencodeCommand)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 240)
                     }
                 }
             }
 
-            nativeGroup(title: "网络代理") {
-                nativeFieldRow(label: "代理地址", hint: "也适用于反重力，留空跟随系统代理") {
+            nativeGroup(title: tr("网络代理")) {
+                nativeFieldRow(label: tr("代理地址"), hint: tr("也适用于反重力，留空跟随系统代理")) {
                     TextField("http://127.0.0.1:7897", text: $viewModel.credentialDraft.proxyURL)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 240)
@@ -597,7 +631,7 @@ struct SettingsView: View {
 
     private var extensionsTab: some View {
         VStack(alignment: .leading, spacing: 18) {
-            nativeGroup(title: "一键快速导入模板") {
+            nativeGroup(title: tr("一键快速导入模板")) {
                 VStack(spacing: 0) {
                     ForEach(Array(ProviderPreset.all.enumerated()), id: \.element.id) { idx, preset in
                         nativeRow {
@@ -606,19 +640,17 @@ struct SettingsView: View {
                                     .fill(Color(hex: preset.accentHex))
                                     .frame(width: 7.5, height: 7.5)
                                 VStack(alignment: .leading, spacing: 1.5) {
-                                    Text(preset.name)
+                                    Text(tr(preset.name))
                                         .font(.system(size: 12.5, weight: .medium))
                                         .foregroundStyle(theme.textPrimary)
-                                    Text(preset.subtitle)
+                                    Text(tr(preset.subtitle))
                                         .font(.system(size: 11))
                                         .foregroundStyle(theme.textMuted)
                                 }
                             }
                             Spacer()
-                            Button("添加") {
-                                var copy = preset.template
-                                copy.id = "\(preset.template.id)-\(UUID().uuidString.prefix(4).lowercased())"
-                                viewModel.startEditing(copy, docHint: preset.docHint)
+                            Button(tr("添加")) {
+                                viewModel.startEditing(preset.makeDraft(), docHint: preset.docHint)
                             }
                             .controlSize(.small)
                         }
@@ -632,12 +664,12 @@ struct SettingsView: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text("已导入的自定义平台")
+                    Text(tr("已导入的自定义平台"))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(theme.textMuted)
                         .padding(.leading, 4)
                     Spacer()
-                    Button("打开配置目录") {
+                    Button(tr("打开配置目录")) {
                         ConfigStore.shared.ensureDirectories()
                         NSWorkspace.shared.open(ConfigStore.shared.baseDirectory)
                     }
@@ -648,7 +680,7 @@ struct SettingsView: View {
 
                 VStack(spacing: 0) {
                     if store.customProviders.isEmpty {
-                        Text("暂未导入自定义平台，点击上方任意模板即可快速接入。")
+                        Text(tr("暂未导入自定义平台，点击上方任意模板即可快速接入。"))
                             .font(.system(size: 12))
                             .foregroundStyle(theme.textMuted)
                             .frame(maxWidth: .infinity, alignment: .center)
@@ -661,7 +693,9 @@ struct SettingsView: View {
                                         .fill(Color(hex: item.accentHex))
                                         .frame(width: 8, height: 8)
                                     VStack(alignment: .leading, spacing: 1.5) {
-                                        Text(item.name)
+                                        Text(verbatim: item.name)
+                                            .lineLimit(2)
+                                            .help(item.name)
                                             .font(.system(size: 12.5, weight: .medium))
                                             .foregroundStyle(theme.textPrimary)
                                         Text(item.mode.title)
@@ -671,12 +705,12 @@ struct SettingsView: View {
                                 }
                                 Spacer()
                                 HStack(spacing: 6) {
-                                    Button("编辑") {
+                                    Button(tr("编辑")) {
                                         viewModel.startEditing(item)
                                     }
                                     .controlSize(.small)
 
-                                    Button("删除", role: .destructive) {
+                                    Button(tr("删除"), role: .destructive) {
                                         viewModel.deletionTarget = (item.id, item.name)
                                     }
                                     .controlSize(.small)
@@ -698,18 +732,18 @@ struct SettingsView: View {
                 .shadow(color: theme.cardShadowColor, radius: 2.5, x: 0, y: 1)
             }
         }
-        .alert("删除自定义平台？", isPresented: Binding(
+        .alert(tr("删除自定义平台？"), isPresented: Binding(
             get: { viewModel.deletionTarget != nil },
             set: { if !$0 { viewModel.deletionTarget = nil } }
         ), presenting: viewModel.deletionTarget) { target in
-            Button("删除", role: .destructive) {
+            Button(tr("删除"), role: .destructive) {
                 guard let index = store.customProviders.firstIndex(where: { $0.id == target.id }) else { return }
                 store.customProviders.remove(at: index)
                 store.saveCustomProviders()
             }
-            Button("取消", role: .cancel) {}
+            Button(tr("取消"), role: .cancel) {}
         } message: { target in
-            Text("将删除「\(target.name)」的本机配置。若只想暂时隐藏，可在「平台管理」中关闭显示。")
+            Text(tr("将删除「{0}」的本机配置。若只想暂时隐藏，可在「平台管理」中关闭显示。", target.name))
         }
     }
 
@@ -760,7 +794,7 @@ struct SettingsView: View {
             control()
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 7)
     }
 }
 
@@ -778,11 +812,11 @@ struct CustomProviderEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("导入扩展平台")
+                Text(tr("导入扩展平台"))
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(theme.textPrimary)
                 if let hint = editorVM.docHint {
-                    Text(hint)
+                    Text(tr(hint))
                         .font(.system(size: 11.5))
                         .foregroundStyle(theme.textMuted)
                 }
@@ -792,27 +826,27 @@ struct CustomProviderEditorSheet: View {
                 VStack(alignment: .leading, spacing: 11) {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("平台名称")
+                            Text(tr("平台名称"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(theme.textSecondary)
-                            TextField("例如：硅基流动", text: $editorVM.draft.name)
+                            TextField(tr("例如：硅基流动"), text: $editorVM.draft.name)
                                 .textFieldStyle(.roundedBorder)
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("标签文字")
+                            Text(tr("标签文字"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(theme.textSecondary)
-                            TextField("例如：官方余额", text: $editorVM.draft.badge)
+                            TextField(tr("例如：官方余额"), text: $editorVM.draft.badge)
                                 .textFieldStyle(.roundedBorder)
                         }
                     }
 
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("采集模式")
+                            Text(tr("采集模式"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(theme.textSecondary)
-                            Picker("", selection: $editorVM.draft.mode) {
+                            Picker(tr("采集模式"), selection: $editorVM.draft.mode) {
                                 ForEach(CustomProviderMode.allCases) { mode in
                                     Text(mode.title).tag(mode)
                                 }
@@ -821,7 +855,7 @@ struct CustomProviderEditorSheet: View {
                         }
 
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("主题色")
+                            Text(tr("主题色"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(theme.textSecondary)
                             TextField("#38BDF8", text: $editorVM.draft.accentHex)
@@ -832,16 +866,16 @@ struct CustomProviderEditorSheet: View {
 
                     if editorVM.draft.mode == .command {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("本地执行命令（标准输出返回额度 JSON）")
+                            Text(tr("本地执行命令（标准输出返回额度 JSON）"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(theme.textSecondary)
-                            TextField("例如：my-agent usage --json", text: $editorVM.draft.command)
+                            TextField(tr("例如：my-agent usage --json"), text: $editorVM.draft.command)
                                 .textFieldStyle(.roundedBorder)
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("HTTP GET 接口地址")
+                                Text(tr("HTTP GET 接口地址"))
                                     .font(.system(size: 11.5, weight: .medium))
                                     .foregroundStyle(theme.textSecondary)
                                 TextField("https://api.example.com/v1/balance", text: $editorVM.draft.httpURL)
@@ -850,14 +884,14 @@ struct CustomProviderEditorSheet: View {
 
                             HStack(spacing: 8) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("鉴权请求头")
+                                    Text(tr("鉴权请求头"))
                                         .font(.system(size: 11.5, weight: .medium))
                                         .foregroundStyle(theme.textSecondary)
                                     TextField("Authorization", text: $editorVM.draft.authHeaderName)
                                         .textFieldStyle(.roundedBorder)
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("前缀")
+                                    Text(tr("前缀"))
                                         .font(.system(size: 11.5, weight: .medium))
                                         .foregroundStyle(theme.textSecondary)
                                     TextField("Bearer ", text: $editorVM.draft.authHeaderPrefix)
@@ -867,43 +901,50 @@ struct CustomProviderEditorSheet: View {
                             }
 
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("密钥 / API Key")
+                                Text(tr("密钥 / API Key"))
                                     .font(.system(size: 11.5, weight: .medium))
                                     .foregroundStyle(theme.textSecondary)
-                                SecureField("粘贴你的 API Key", text: $editorVM.draft.authToken)
+                                SecureField(tr("粘贴你的 API Key"), text: $editorVM.draft.authToken)
                                     .textFieldStyle(.roundedBorder)
                             }
 
                             HStack(spacing: 8) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("JSON 提取路径")
+                                    Text(tr("JSON 提取路径"))
                                         .font(.system(size: 11.5, weight: .medium))
                                         .foregroundStyle(theme.textSecondary)
-                                    TextField("例如：data.totalBalance", text: $editorVM.draft.jsonPath)
+                                    TextField(tr("例如：data.totalBalance"), text: $editorVM.draft.jsonPath)
                                         .textFieldStyle(.roundedBorder)
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("显示名称")
+                                    Text(tr("显示名称"))
                                         .font(.system(size: 11.5, weight: .medium))
                                         .foregroundStyle(theme.textSecondary)
-                                    TextField("例如：账户余额", text: $editorVM.draft.windowLabel)
+                                    TextField(tr("例如：账户余额"), text: $editorVM.draft.windowLabel)
                                         .textFieldStyle(.roundedBorder)
                                 }
                             }
 
-                            HStack(spacing: 8) {
-                                Picker("数值类型", selection: $editorVM.draft.valueKind) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Picker(tr("数值类型"), selection: $editorVM.draft.valueKind) {
                                     ForEach(CustomHTTPValueKind.allCases) { kind in
                                         Text(kind.title).tag(kind)
                                     }
                                 }
                                 if editorVM.draft.valueKind == .balance {
-                                    TextField("币种", text: $editorVM.draft.currency)
-                                        .textFieldStyle(.roundedBorder)
-                                        .frame(width: 65)
-                                    TextField("满额参考", value: $editorVM.draft.balanceCap, format: .number)
-                                        .textFieldStyle(.roundedBorder)
-                                        .frame(width: 80)
+                                    HStack(spacing: 8) {
+                                        Text(tr("币种"))
+                                        TextField(tr("币种"), text: $editorVM.draft.currency)
+                                            .textFieldStyle(.roundedBorder)
+                                            .frame(width: 68)
+                                        Spacer()
+                                        Text(tr("满额参考"))
+                                        TextField(tr("满额参考"), value: $editorVM.draft.balanceCap, format: .number)
+                                            .textFieldStyle(.roundedBorder)
+                                            .frame(width: 96)
+                                    }
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(theme.textSecondary)
                                 }
                             }
                         }
@@ -912,7 +953,7 @@ struct CustomProviderEditorSheet: View {
                     if let testStatus = editorVM.testStatus {
                         Text(testStatus)
                             .font(.system(size: 11.5))
-                            .foregroundStyle(testStatus.hasPrefix("测试成功") ? theme.healthText(for: .good) : theme.errorText)
+                            .foregroundStyle(editorVM.testSucceeded ? theme.healthText(for: .good) : theme.errorText)
                             .padding(9)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(theme.card)
@@ -928,7 +969,7 @@ struct CustomProviderEditorSheet: View {
             HairlineDivider(color: theme.divider)
 
             HStack {
-                Button(editorVM.isTesting ? "测试中…" : "立即测试采集") {
+                Button(tr(editorVM.isTesting ? "测试中…" : "立即测试采集")) {
                     editorVM.isTesting = true
                     editorVM.testStatus = nil
                     let snapshotDraft = editorVM.draft
@@ -937,18 +978,19 @@ struct CustomProviderEditorSheet: View {
                         let snap = await store.testCustomProvider(snapshotDraft)
                         editorVM.isTesting = false
                         guard revision == editorVM.draftRevision else { return }
+                        editorVM.testSucceeded = snap.status == .active
                         switch snap.status {
                         case .active:
                             let summary = snap.windows
-                                .map { "\($0.label)：\($0.formattedPrimaryValue(showUsed: false))" }
-                                .joined(separator: "，")
-                            editorVM.testStatus = "测试成功（\(summary)）"
+                                .map { "\($0.label) \($0.formattedPrimaryValue(showUsed: false))" }
+                                .joined(separator: " · ")
+                            editorVM.testStatus = tr("测试成功（{0}）", summary)
                         case .error(let msg):
-                            editorVM.testStatus = "测试失败：\(msg)"
+                            editorVM.testStatus = tr("测试失败（{0}）", tr(msg))
                         case .needsSetup(let hint, _):
-                            editorVM.testStatus = "需要配置：\(hint)"
+                            editorVM.testStatus = tr("需要配置（{0}）", tr(hint))
                         case .unavailable(let reason):
-                            editorVM.testStatus = "不可用：\(reason)"
+                            editorVM.testStatus = tr("不可用（{0}）", tr(reason))
                         }
                     }
                 }
@@ -956,8 +998,8 @@ struct CustomProviderEditorSheet: View {
 
                 Spacer()
 
-                Button("取消", action: onCancel)
-                Button("保存") {
+                Button(tr("取消"), action: onCancel)
+                Button(tr("保存")) {
                     onSave(editorVM.draft)
                 }
                 .buttonStyle(.borderedProminent)
@@ -965,7 +1007,7 @@ struct CustomProviderEditorSheet: View {
             }
         }
         .padding(18)
-        .frame(width: 460, height: 470)
+        .frame(width: 460, height: editorVM.draft.mode == .httpJSON ? 520 : 470)
         .background(theme.settingsCanvas)
     }
 }

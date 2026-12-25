@@ -10,9 +10,9 @@ enum AppAppearanceMode: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .light: return "浅色"
-        case .dark: return "深色"
-        case .system: return "跟随系统"
+        case .light: return tr("浅色")
+        case .dark: return tr("深色")
+        case .system: return tr("跟随系统")
         }
     }
 
