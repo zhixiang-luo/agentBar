@@ -194,8 +194,14 @@ func (b *buffer) close() {
 	}
 	*b = buffer{}
 }
-func (b *buffer) display(hwnd uintptr, pos *point) bool {
-	origin, size := point{}, point{int32(b.width), int32(b.height)}
+
+// Share one full-size backing DIB across pages, but resize the actual HWND
+// so transparent pixels never cover other windows below a shorter layout.
+func (b *buffer) display(hwnd uintptr, pos *point, height int) bool {
+	if height <= 0 || height > b.height {
+		return false
+	}
+	origin, size := point{}, point{int32(b.width), int32(height)}
 	blendFunction := [4]byte{0, 0, 255, 1}
 	ok, _, _ := setLayer.Call(hwnd, 0, uintptr(unsafe.Pointer(pos)), uintptr(unsafe.Pointer(&size)), b.dc,
 		uintptr(unsafe.Pointer(&origin)), 0, uintptr(unsafe.Pointer(&blendFunction)), 2)

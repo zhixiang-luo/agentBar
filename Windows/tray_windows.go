@@ -74,6 +74,7 @@ type trayApp struct {
 	icon              iconData
 	taskbar           uintptr
 	language          string
+	layout            panelLayout
 	readings          [providerCount]Reading
 	fetching          [providerCount]bool
 	results           chan result
@@ -252,6 +253,20 @@ func (a *trayApp) buildMenu(installed bool) uintptr {
 		destroyMenu.Call(choices)
 		good = false
 	}
+	layouts, _, _ := user32.NewProc("CreatePopupMenu").Call()
+	for _, id := range []int{menuDual, menuCompact} {
+		var flags uintptr
+		if (id == menuCompact) == (a.layout == compactList) {
+			flags = checked
+		}
+		if !add(layouts, flags, uintptr(id), tr(string(layoutForAction(id)))) {
+			good = false
+		}
+	}
+	if layouts == 0 || !add(menu, popup, layouts, tr("panelLayout")) {
+		destroyMenu.Call(layouts)
+		good = false
+	}
 	row(separator, 0, "")
 	row(0, menuExit, tr("quit"))
 	if !good {
@@ -289,6 +304,16 @@ func (a *trayApp) showNative() {
 	// Return the command ID, accept either mouse button, align to the cursor.
 	id, _, _ := user32.NewProc("TrackPopupMenu").Call(menu, 0x100|0x02|0x08|0x20, uintptr(p.X), uintptr(p.Y), 0, a.icon.window, 0)
 	post.Call(a.icon.window, 0, 0, 0)
+	if v := a.panel; v != nil && !v.fallback {
+		// Resize the original tray panel in place. The pointer may now be
+		// over the submenu, far from the edge that anchored the panel.
+		if id == menuDual || id == menuCompact {
+			setForeground.Call(v.hwnd)
+			user32.NewProc("SetFocus").Call(v.hwnd)
+		} else {
+			a.dismiss()
+		}
+	}
 	a.command(id, installed)
 }
 
@@ -299,6 +324,21 @@ func (a *trayApp) command(id uintptr, installed bool) {
 		a.refresh(true)
 	case id == menuExit:
 		post.Call(a.icon.window, wmClose, 0, 0)
+	case id == menuDual || id == menuCompact:
+		layout := layoutForAction(int(id))
+		if layout != a.layout {
+			if err := saveLayout(layout); err != nil {
+				a.dialog(tr("layoutError"), 0x30)
+				return
+			}
+			a.layout = layout
+		}
+		if a.panel != nil {
+			a.panel.navigate(0)
+			a.drawPanel(nil)
+		} else if a.visible {
+			a.openPanel(false)
+		}
 	case id == menuHook:
 		key := "installConfirm"
 		if installed {
@@ -404,11 +444,12 @@ func runTray(test bool) int {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	ctx, cancel := context.WithCancel(context.Background())
-	a := &trayApp{ctx: ctx, language: languages[0], results: make(chan result, providerCount)}
+	a := &trayApp{ctx: ctx, language: languages[0], layout: dualColumn, results: make(chan result, providerCount)}
 	defer func() { cancel(); a.workers.Wait() }()
 	active = a
 	if !test {
 		a.language = loadLanguage()
+		a.layout = loadLayout()
 		mutex, _, err := kernel32.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(wide("Local\\agentBar.Tray"))))
 		if mutex == 0 {
 			return 1
@@ -463,11 +504,17 @@ func runTray(test bool) int {
 		}
 		for _, lang := range languages {
 			a.language = lang
-			for _, page := range []int{0, chooseLanguage, menuDetails, menuDetails + 1, menuDetails + 2} {
+			a.layout = dualColumn
+			for _, page := range []int{0, panelSettings, chooseLanguage, menuDetails, menuDetails + 1, menuDetails + 2} {
 				a.panel.navigate(page)
 				if !a.drawPanel(nil) || len(a.panel.targets) == 0 {
 					return 18
 				}
+			}
+			a.layout = compactList
+			a.panel.navigate(0)
+			if !a.drawPanel(nil) || a.panel.shownHeight != a.panel.px(compactHeight+margin) {
+				return 18
 			}
 			menu := a.buildMenu(false)
 			if menu == 0 {

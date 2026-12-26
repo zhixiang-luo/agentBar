@@ -18,10 +18,12 @@ var (
 
 type nativePanel struct {
 	dashboard
-	hwnd     uintptr
-	buffer   buffer
-	pressed  int
-	tracking bool
+	hwnd         uintptr
+	buffer       buffer
+	pressed      int
+	tracking     bool
+	anchorBottom bool
+	shownHeight  int
 }
 
 type monitorInfo struct {
@@ -30,7 +32,7 @@ type monitorInfo struct {
 	flags         uint32
 }
 
-func placement(fallback bool) (float64, point) {
+func placement(fallback bool, height float64) (float64, point, bool) {
 	var cursor point
 	user32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&cursor)))
 	m, _, _ := user32.NewProc("MonitorFromPoint").Call(uintptr(uint32(cursor.X))|uintptr(uint32(cursor.Y))<<32, 2)
@@ -49,16 +51,37 @@ func placement(fallback bool) (float64, point) {
 	scale = min(scale, float64(b.right-b.left-12)/panelWidth, float64(b.bottom-b.top-12)/panelHeight)
 	scale = max(.5, scale)
 	px := func(f float64) int32 { return int32(math.Round(f * scale)) }
-	x, y := cursor.X-px(panelWidth/2), cursor.Y-px(panelHeight+12)
-	if cursor.Y < b.top+px(panelHeight/2) {
+	anchorBottom := fallback || cursor.Y >= b.top+px(panelHeight/2)
+	x, y := cursor.X-px(panelWidth/2), cursor.Y-px(height+12)
+	if !anchorBottom {
 		y = cursor.Y + px(12)
 	}
 	if fallback {
-		x, y = b.right-px(panelWidth+16), b.bottom-px(panelHeight+16)
+		x, y = b.right-px(panelWidth+16), b.bottom-px(height+16)
 	}
 	x = max(b.left+6, min(x, b.right-px(panelWidth)-6))
-	y = max(b.top+6, min(y, b.bottom-px(panelHeight)-6))
-	return scale, point{x - px(margin), y - px(margin)}
+	y = max(b.top+6, min(y, b.bottom-px(height)-6))
+	return scale, point{x - px(margin), y - px(margin)}, anchorBottom
+}
+
+// Preserve the edge next to the tray as settings or details open. Read the
+// actual bounds in case the user dragged the standalone window to another edge.
+func (v *nativePanel) resizedPosition(height int) *point {
+	var r rect
+	if ok, _, _ := user32.NewProc("GetWindowRect").Call(v.hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
+		return nil
+	}
+	y := r.top
+	if v.anchorBottom {
+		y = r.bottom - int32(height)
+	}
+	m, _, _ := user32.NewProc("MonitorFromWindow").Call(v.hwnd, 2)
+	info := monitorInfo{size: uint32(unsafe.Sizeof(monitorInfo{}))}
+	if ok, _, _ := user32.NewProc("GetMonitorInfoW").Call(m, uintptr(unsafe.Pointer(&info))); ok != 0 {
+		edge := int32(v.px(0)) - 6
+		y = max(info.work.top-edge, min(y, info.work.bottom+edge-int32(height)))
+	}
+	return &point{r.left, y}
 }
 
 func registerPanel(instance, icon uintptr) uintptr {
@@ -75,10 +98,12 @@ func (a *trayApp) openPanel(fallback bool) bool {
 	if a.panelClass == 0 {
 		return false
 	}
-	scale, pos := placement(fallback)
 	view := &nativePanel{}
 	view.fallback = fallback
 	view.dark = useDarkTheme()
+	view.layout = a.layout
+	scale, pos, anchorBottom := placement(fallback, view.pageHeight())
+	view.anchorBottom = anchorBottom
 	if !view.buffer.create(scale) {
 		return false
 	}
@@ -89,7 +114,7 @@ func (a *trayApp) openPanel(fallback bool) bool {
 	} // reachable from Alt+Tab and the taskbar
 	instance, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
 	hwnd, _, _ := user32.NewProc("CreateWindowExW").Call(style, a.panelClass, uintptr(unsafe.Pointer(wide("agentBar"))), 0x80000000,
-		uintptr(pos.X), uintptr(pos.Y), uintptr(view.width), uintptr(view.height), 0, 0, instance, 0)
+		uintptr(pos.X), uintptr(pos.Y), uintptr(view.width), uintptr(view.px(view.pageHeight()+margin)), 0, 0, instance, 0)
 	if hwnd == 0 {
 		view.buffer.close()
 		return false
@@ -115,10 +140,19 @@ func (a *trayApp) drawPanel(pos *point) bool {
 		return true
 	}
 	v.lang = a.language
+	v.layout = a.layout
 	v.busy = a.fetching[codex] || a.fetching[antigravity]
 	v.connected = a.readings[claude].Status != "setup"
 	v.frame(a.readings, time.Now())
-	return v.text(v.lang) && v.buffer.display(v.hwnd, pos)
+	height := v.px(v.pageHeight() + margin)
+	if pos == nil && v.shownHeight != height {
+		pos = v.resizedPosition(height)
+	}
+	if !v.text(v.lang) || !v.buffer.display(v.hwnd, pos, height) {
+		return false
+	}
+	v.shownHeight = height
+	return true
 }
 func (a *trayApp) dismiss() {
 	if v := a.panel; v != nil {
@@ -174,7 +208,7 @@ func (a *trayApp) selectAction(id int) {
 	case id == pagePrev:
 		v.offset = max(0, v.offset-detailCount)
 		v.focus, v.hover = 0, 0
-	case id == chooseLanguage || id >= menuDetails && id < menuDetails+providerCount:
+	case id == panelSettings || id == chooseLanguage || id >= menuDetails && id < menuDetails+providerCount:
 		v.navigate(id)
 	default:
 		a.menuOpen = true
@@ -183,6 +217,9 @@ func (a *trayApp) selectAction(id int) {
 		}
 		a.command(uintptr(id), v.connected)
 		a.menuOpen = false
+		if id == menuDual || id == menuCompact {
+			return // command also redraws after a layout change via the native menu.
+		}
 		if id >= menuLanguage && id < menuLanguage+len(languages) {
 			v.navigate(0)
 		}
@@ -221,9 +258,6 @@ func (a *trayApp) key(key uintptr) {
 		}
 		return
 	case 0x79, 0x5d: // F10 or Menu: standard Windows controls for assistive technology
-		if !v.fallback {
-			a.dismiss()
-		}
 		a.showNative()
 		return
 	default:
@@ -293,7 +327,7 @@ func panelProc(hwnd, msg, w, l uintptr) uintptr {
 					a.drawPanel(nil)
 				}
 			case 0x201:
-				if x < 0 || y < 0 || x >= panelWidth || y >= panelHeight {
+				if x < 0 || y < 0 || x >= panelWidth || y >= v.pageHeight() {
 					if !v.fallback {
 						a.dismiss()
 					}
@@ -320,7 +354,7 @@ func panelProc(hwnd, msg, w, l uintptr) uintptr {
 			}
 			return 0
 		case 0x317, 0x318: // WM_PRINT / WM_PRINTCLIENT
-			gdi.NewProc("BitBlt").Call(w, 0, 0, uintptr(v.width), uintptr(v.height), v.buffer.dc, 0, 0, 0xcc0020)
+			gdi.NewProc("BitBlt").Call(w, 0, 0, uintptr(v.width), uintptr(v.shownHeight), v.buffer.dc, 0, 0, 0xcc0020)
 			return 0
 		}
 	}

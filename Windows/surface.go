@@ -177,11 +177,11 @@ func (s *surface) mark(src *image.RGBA, x, y, size float64) {
 }
 
 // The shell is opaque. Only calculate the blurred edge outside it.
-func (s *surface) shadow() {
+func (s *surface) shadow(height float64) {
 	r := 21 * s.scale
 	l, t := float64(s.px(21)), float64(s.px(24))
-	rr, bb := float64(s.px(panelWidth-21)), float64(s.px(panelHeight-18))
-	for y := 0; y < s.height; y++ {
+	rr, bb := float64(s.px(panelWidth-21)), float64(s.px(height-18))
+	for y := 0; y < min(s.height, s.px(height+margin)); y++ {
 		dy := max(0, t-float64(y), float64(y)-bb)
 		for x := 0; x < s.width; x++ {
 			if dy == 0 && x >= s.px(0) && x < s.px(panelWidth) {

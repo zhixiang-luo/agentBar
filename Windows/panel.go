@@ -17,12 +17,48 @@ const (
 	providerCount
 )
 
-func languageFile() (string, error) {
+type panelLayout string
+
+const (
+	dualColumn  panelLayout = "dualColumn"
+	compactList panelLayout = "compactList"
+)
+
+func preferenceFile(filename string) (string, error) {
 	root, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(root, "agentBar", "language.txt"), nil
+	return filepath.Join(root, "agentBar", filename), nil
+}
+
+func languageFile() (string, error) {
+	return preferenceFile("language.txt")
+}
+
+func layoutFile() (string, error) {
+	return preferenceFile("layout.txt")
+}
+
+func loadLayout() panelLayout {
+	name, err := layoutFile()
+	if err == nil {
+		if b, err := os.ReadFile(name); err == nil && panelLayout(strings.TrimSpace(string(b))) == compactList {
+			return compactList
+		}
+	}
+	return dualColumn
+}
+
+func saveLayout(value panelLayout) error {
+	if value != dualColumn && value != compactList {
+		return os.ErrInvalid
+	}
+	name, err := layoutFile()
+	if err != nil {
+		return err
+	}
+	return savePreference(name, string(value))
 }
 
 func loadLanguage() string {
@@ -46,10 +82,16 @@ func saveLanguage(value string) error {
 	if !slices.Contains(languages, value) {
 		return os.ErrInvalid
 	}
-	if err = os.MkdirAll(filepath.Dir(name), 0700); err != nil {
+	return savePreference(name, value)
+}
+
+// Keep each preference in a separate file, replacing it only after the write
+// succeeds. Switching layouts must never rewrite a user's language choice.
+func savePreference(name, value string) error {
+	if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(name), "language-")
+	f, err := os.CreateTemp(filepath.Dir(name), filepath.Base(name)+"-")
 	if err != nil {
 		return err
 	}

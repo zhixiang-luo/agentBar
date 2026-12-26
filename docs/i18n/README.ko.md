@@ -13,20 +13,20 @@
   macOS 메뉴 막대와 Windows 시스템 트레이에서 AI 코딩 도구의 남은 한도와 초기화 시각을 확인하세요.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">오프라인 설명서 및 전체 화면 캡처 다운로드 · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">오프라인 설명서 및 전체 화면 캡처 다운로드 · ZIP</a></p>
 <!-- /offline-link -->
 
 ## 다운로드 및 설치
 
 | 운영 체제 | 다운로드 | 설치 방법 |
 | --- | --- | --- |
-| Windows 10 / 11 포터블 미리 보기 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | 대부분의 Intel·AMD PC는 x64, Arm PC는 ARM64를 선택하세요. 고정된 폴더에 압축을 풀고 `agentBar.exe`를 실행하세요. |
+| Windows 10 / 11 포터블 미리 보기 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | 대부분의 Intel·AMD PC는 x64, Arm PC는 ARM64를 선택하세요. 고정된 폴더에 압축을 풀고 `agentBar.exe`를 실행하세요. |
 | macOS 14 이상, Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | DMG를 열거나 ZIP을 푼 다음 `agentBar.app`을 응용 프로그램 폴더로 옮겨 실행하세요. |
 
-파일 확인에는 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt)를 사용하세요. Windows 버전은 서명되지 않았습니다. Mac 버전에는 로컬 서명이 적용됐으며 Apple 공증은 받지 않았습니다. 업데이트 전에 이전 버전을 종료하세요.
+파일 확인에는 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt)를 사용하세요. Windows 버전은 서명되지 않았습니다. Mac 버전에는 로컬 서명이 적용됐으며 Apple 공증은 받지 않았습니다. 업데이트 전에 이전 버전을 종료하세요.
 
 ## 한국어 설정
 
@@ -37,21 +37,25 @@
 
 ## Windows 패널
 
-트레이 아이콘을 마우스 왼쪽 또는 오른쪽 버튼으로 클릭하면 서비스별 남은 비율과 초기화까지 남은 시간이 표시됩니다. 잔여량이 10% 이하면 빨간색으로 바뀝니다. 카드를 누르면 현지 시간 기준 초기화 시각과 추가 모델을 확인할 수 있습니다. Windows의 밝은 모드와 어두운 모드를 따르며, 트레이를 쓸 수 없을 때는 독립 창으로 열립니다.
+트레이 아이콘을 마우스 왼쪽 또는 오른쪽 버튼으로 클릭하면 서비스별 남은 비율과 초기화까지 남은 시간이 표시됩니다. 잔여량이 10% 이하면 빨간색으로 바뀝니다. 서비스를 누르면 현지 시간 기준 초기화 시각과 추가 모델을 확인할 수 있습니다. Windows의 밝은 모드와 어두운 모드를 따르며, 트레이를 쓸 수 없을 때는 독립 창으로 열립니다.
+
+기본 **두 열 카드**는 단기 한도와 주간 한도를 나란히 보여 줍니다. 공간을 절약하려면 오른쪽 위 톱니바퀴를 누르고 **설정 → 패널 레이아웃 → 간결한 목록**을 선택하세요. 선택하면 바로 개요로 돌아가며, 앱을 다시 열어도 설정이 유지됩니다. `F10`을 눌러 기본 메뉴의 **패널 레이아웃**에서도 전환할 수 있습니다.
 
 <p align="center">
-  <a href="../../assets/windows/tray-ko.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-ko.png" width="46%" alt="밝은 모드의 남은 한도" /></a>
-  <a href="../../assets/windows/tray-dark-ko.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-ko.png" width="46%" alt="어두운 모드의 남은 한도" /></a>
+  <a href="../../assets/windows/tray-ko.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-ko.png" width="46%" alt="밝은 모드의 두 열 카드" /></a>
+  <a href="../../assets/windows/compact-dark-ko.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-ko.png" width="46%" alt="어두운 모드의 간결한 목록" /></a>
 </p>
+
+[레이아웃 설정](../../assets/windows/settings-ko.png) · [어두운 모드의 두 열 카드](../../assets/windows/tray-dark-ko.png) · [밝은 모드의 간결한 목록](../../assets/windows/compact-ko.png)
 
 예시 데이터로 실행한 실제 Windows 화면입니다. [모델별 세부 정보](../../assets/windows/detail-ko.png)
 
-3분마다 자동으로 갱신합니다. 오른쪽 위 새로 고침 버튼이나 `F5`로 즉시 확인할 수 있습니다. 로그인이 만료됐다면 터미널에서 로그인한 후 직접 새로 고침하세요. `Esc`로 돌아가고 `F10`으로 기본 Windows 메뉴를 엽니다.
+3분마다 자동으로 갱신합니다. 오른쪽 위 새로 고침 버튼이나 `F5`로 즉시 확인할 수 있습니다. 로그인이 만료됐다면 터미널에서 로그인한 후 직접 새로 고침하세요. `Esc`를 누르면 이전 화면으로 돌아갑니다.
 
 | 서비스 | 처음 사용할 때 |
 | --- | --- |
 | Codex | `app-server`를 지원하는 Codex CLI를 설치하고 터미널에서 구독 계정으로 로그인하세요. |
-| Claude Code | 2.1.80 이상을 권장합니다. 카드를 열어 ‘Claude Code 한도 연결’을 누르고 Claude Code를 다시 시작하세요. 지원되는 구독 계정으로 한 번 대화하면 `statusLine`에서 제공한 한도가 표시됩니다. |
+| Claude Code | 2.1.80 이상을 권장합니다. Claude Code를 선택하고 ‘Claude Code 한도 연결’을 누르고 Claude Code를 다시 시작하세요. 지원되는 구독 계정으로 한 번 대화하면 `statusLine`에서 제공한 한도가 표시됩니다. |
 | Antigravity | `agy login --status`를 지원하는 agy 1.5.28 이상을 설치하고 `agy login`을 실행하세요. Gemini와 추가 모델 그룹의 한도를 따로 확인할 수 있습니다. |
 
 명령줄 도구를 `PATH`에 추가하세요. Windows 버전은 기존 상태 표시줄 명령이 있으면 덮어쓰지 않고 연결을 중단합니다. Claude Code 연결 후에는 EXE 위치를 바꾸지 마세요. 앱을 삭제하기 전에 연결을 해제하세요. 미리 보기 버전은 위 세 서비스만 지원합니다.
@@ -126,6 +130,6 @@ go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.ex
 
 ## 개인정보 및 라이선스
 
-macOS의 설정과 API 키는 `~/.config/agentbar/` 아래의 JSON에 저장됩니다. Windows의 언어 설정은 `%APPDATA%\agentBar`, Claude 한도는 `%LOCALAPPDATA%\agentBar`에 저장됩니다. 설정과 백업은 비공개로 보관하세요. 사용량은 로컬에서 집계합니다. 한도 요청은 해당 서비스나 지정한 주소로 전송합니다. 신뢰할 수 있는 명령만 사용하세요.
+macOS의 설정과 API 키는 `~/.config/agentbar/` 아래의 JSON에 저장됩니다. Windows의 언어와 레이아웃 설정은 `%APPDATA%\agentBar`, Claude 한도는 `%LOCALAPPDATA%\agentBar`에 저장됩니다. 설정과 백업은 비공개로 보관하세요. 사용량은 로컬에서 집계합니다. 한도 요청은 해당 서비스나 지정한 주소로 전송합니다. 신뢰할 수 있는 명령만 사용하세요.
 
 [MIT 라이선스](../../LICENSE) · [Windows 안내](../../Windows/README.md) · [서비스 설정](../../docs/PROVIDER_GUIDE.md) · [구조](../../docs/ARCHITECTURE.md) · [테스트](../../docs/TESTING.md) · [기여](../../CONTRIBUTING.md) · [변경 내역](../../CHANGELOG.md)

@@ -13,20 +13,20 @@
   在 macOS 菜单栏或 Windows 系统托盘，一眼看清 AI 编程工具还剩多少额度、何时重置。
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">下载离线说明与全部截图 · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">下载离线说明与全部截图 · ZIP</a></p>
 <!-- /offline-link -->
 
 ## 下载与安装
 
 | 系统 | 下载 | 安装 |
 | --- | --- | --- |
-| Windows 10 / 11 便携预览版 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Intel、AMD 电脑通常选 x64，ARM 电脑选 ARM64。解压到固定目录，双击 `agentBar.exe`。 |
+| Windows 10 / 11 便携预览版 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | Intel、AMD 电脑通常选 x64，ARM 电脑选 ARM64。解压到固定目录，双击 `agentBar.exe`。 |
 | macOS 14 及以上，Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | 退出旧版，打开镜像或解压 ZIP，将 `agentBar.app` 拖入「应用程序」并打开。 |
 
-核对下载文件可用 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt)。Windows 版未签名，macOS 包采用本地签名，未经 Apple 公证。升级前请先退出旧版。Windows 已接入 Claude Code 时请保持 EXE 路径不变。
+核对下载文件可用 [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt)。Windows 版未签名，macOS 包采用本地签名，未经 Apple 公证。升级前请先退出旧版。Windows 已接入 Claude Code 时请保持 EXE 路径不变。
 
 ### 界面语言
 
@@ -39,21 +39,25 @@
 
 左键或右键点托盘图标，查看三家的**剩余百分比**和重置倒计时。面板跟随系统切换浅色和深色。以下是 Windows 原生窗口截图，额度采用演示数据。
 
+默认使用**双列卡片**，短期和每周额度并排显示。想节省屏幕空间，点右上角齿轮，在**设置 → 面板布局**选择**紧凑列表**。选择后会立即返回概览，重启仍会保留。也可以按 `F10` 打开系统菜单，在「面板布局」里切换。
+
 <p align="center">
-  <a href="assets/windows/tray-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-zh-Hans.png" width="46%" alt="浅色额度面板" /></a>
-  <a href="assets/windows/tray-dark-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-zh-Hans.png" width="46%" alt="深色额度面板" /></a>
+  <a href="assets/windows/tray-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-zh-Hans.png" width="46%" alt="浅色双列卡片" /></a>
+  <a href="assets/windows/compact-dark-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-zh-Hans.png" width="46%" alt="深色紧凑列表" /></a>
 </p>
+
+[查看布局设置](assets/windows/settings-zh-Hans.png) · [深色双列卡片](assets/windows/tray-dark-zh-Hans.png) · [浅色紧凑列表](assets/windows/compact-zh-Hans.png)
 
 [查看反重力模型明细](assets/windows/detail-zh-Hans.png) · [首次接入 Claude Code](assets/windows/setup-zh-Hans.png) · [查看 Claude Code 详情](assets/windows/claude-zh-Hans.png) · [安装、卸载与构建说明](Windows/README.md)
 
-- 点击卡片查看精确重置时间和其他模型。剩余不超过 10% 时标红。旧读数会标明来源状态，超过重置时间就等待新数据。
-- 每 3 分钟自动刷新。右上角的刷新按钮或 `F5` 可立即重试。登录失效后请先在终端登录，再手动刷新。
-- 用 `Tab` 和 `Enter` 操作，`Esc` 返回或收起，`F10` 打开系统菜单。托盘不可用时会显示可最小化的独立窗口。
+- 点击平台查看精确重置时间和其他模型。剩余不超过 10% 时标红。旧读数会标明来源状态，超过重置时间就等待新数据。
+- 每 3 分钟自动刷新。点齿轮左侧的刷新按钮或按 `F5` 可立即重试。登录失效后请先在终端登录，再手动刷新。
+- 用 `Tab` 和 `Enter` 操作，`Esc` 返回或收起。托盘不可用时会显示可最小化的独立窗口。
 
 | 平台 | 首次使用 |
 | --- | --- |
 | Codex | 安装支持 `app-server` 的 Codex CLI，在终端登录订阅账号。 |
-| Claude Code | 推荐 2.1.80 或更新版本，点 Claude Code 卡片 →「接入 Claude Code 额度」。确认后重启 Claude Code，用有资格的订阅账号完成一次对话。已有其他 `statusLine` 命令时会保留原设置，停止接入。 |
+| Claude Code | 推荐 2.1.80 或更新版本，点 Claude Code →「接入 Claude Code 额度」。确认后重启 Claude Code，用有资格的订阅账号完成一次对话。已有其他 `statusLine` 命令时会保留原设置，停止接入。 |
 | Antigravity（反重力） | 使用支持 `agy login --status` 的 agy 1.5.28 或更新版本，执行 `agy login`。通过 `agy usage --json` 获取 Gemini 和其他模型组。 |
 
 请让命令行工具在 `PATH` 中可用。Windows 版目前支持上表三家。用量统计、自定义平台和系统通知仅在 macOS 版提供。
@@ -138,6 +142,6 @@ cd agentBar
 
 ## 隐私与开源
 
-macOS 设置和 API 密钥以 JSON 文件保存在 `~/.config/agentbar/`。请勿公开配置文件。用量统计在本机完成，额度请求发往相应服务或你配置的接口。自定义命令会在本机执行，请仅使用可信来源。
+macOS 设置和 API 密钥以 JSON 文件保存在 `~/.config/agentbar/`。Windows 将语言和布局偏好保存在 `%APPDATA%\agentBar`，将 Claude 额度缓存保存在 `%LOCALAPPDATA%\agentBar`。请勿公开配置文件。用量统计在本机完成，额度请求发往相应服务或你配置的接口。自定义命令会在本机执行，请仅使用可信来源。
 
 项目采用 [MIT 许可证](LICENSE)。可查阅[系统架构](docs/ARCHITECTURE.md)、[测试与发布验收](docs/TESTING.md)、[贡献指南](CONTRIBUTING.md)和[更新日志](CHANGELOG.md)。[早期交互原型](docs/prototype.html)保留旧版设计，下载后可离线查看。

@@ -13,20 +13,20 @@
   Consultez vos quotas de programmation assistée par IA et leur prochaine réinitialisation depuis la barre des menus de macOS ou la zone de notification de Windows.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Télécharger les guides hors ligne et toutes les captures · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">Télécharger les guides hors ligne et toutes les captures · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Téléchargement et installation
 
 | Système | Téléchargement | Installation |
 | --- | --- | --- |
-| Windows 10 / 11, préversion portable | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Choisissez x64 pour la plupart des PC Intel ou AMD et ARM64 pour un PC Arm. Extrayez le ZIP dans un dossier permanent et lancez `agentBar.exe`. |
+| Windows 10 / 11, préversion portable | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | Choisissez x64 pour la plupart des PC Intel ou AMD et ARM64 pour un PC Arm. Extrayez le ZIP dans un dossier permanent et lancez `agentBar.exe`. |
 | macOS 14 ou version ultérieure sur Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Ouvrez le DMG ou décompressez le ZIP, puis glissez `agentBar.app` dans Applications. |
 
-Vérifiez le fichier avec [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). La version Windows est distribuée sans signature. La version Mac porte une signature locale et n’a pas été notariée par Apple. Quittez l’ancienne version avant toute mise à jour.
+Vérifiez le fichier avec [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt). La version Windows est distribuée sans signature. La version Mac porte une signature locale et n’a pas été notariée par Apple. Quittez l’ancienne version avant toute mise à jour.
 
 ## Passer au français
 
@@ -37,21 +37,25 @@ Au premier démarrage, l’interface est en chinois simplifié. Votre choix est 
 
 ## Panneau Windows
 
-Un clic gauche ou droit sur l’icône affiche le pourcentage restant et le délai avant réinitialisation. À 10 % ou moins, la valeur passe au rouge. Ouvrez une fiche pour voir l’heure locale précise et les quotas des autres modèles. Le panneau suit le thème de Windows. Si la zone de notification est indisponible, une fenêtre indépendante s’ouvre.
+Un clic gauche ou droit sur l’icône affiche le pourcentage restant et le délai avant réinitialisation. À 10 % ou moins, la valeur passe au rouge. Cliquez sur un service pour voir l’heure locale précise et les quotas des autres modèles. Le panneau suit le thème de Windows. Si la zone de notification est indisponible, une fenêtre indépendante s’ouvre.
+
+La vue par défaut **Deux colonnes** affiche côte à côte les quotas à court terme et les quotas hebdomadaires. Pour gagner de la place, cliquez sur la roue dentée en haut à droite et choisissez **Réglages → Disposition du panneau → Liste compacte**. La vue d’ensemble réapparaît aussitôt et le choix est conservé au redémarrage. Vous pouvez aussi appuyer sur `F10` et choisir **Disposition du panneau** dans le menu Windows.
 
 <p align="center">
-  <a href="../../assets/windows/tray-fr.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-fr.png" width="46%" alt="Quotas en mode clair" /></a>
-  <a href="../../assets/windows/tray-dark-fr.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-fr.png" width="46%" alt="Quotas en mode sombre" /></a>
+  <a href="../../assets/windows/tray-fr.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-fr.png" width="46%" alt="Deux colonnes en mode clair" /></a>
+  <a href="../../assets/windows/compact-dark-fr.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-fr.png" width="46%" alt="Liste compacte en mode sombre" /></a>
 </p>
+
+[Réglages de disposition](../../assets/windows/settings-fr.png) · [Deux colonnes en mode sombre](../../assets/windows/tray-dark-fr.png) · [Liste compacte en mode clair](../../assets/windows/compact-fr.png)
 
 Captures de l’application Windows avec des données d’exemple. [Détail par modèle](../../assets/windows/detail-fr.png)
 
-L’actualisation a lieu toutes les trois minutes. Cliquez sur le bouton en haut à droite ou appuyez sur `F5` pour la lancer immédiatement. Si la session expire, reconnectez-vous dans le terminal, puis actualisez manuellement. `Échap` permet de revenir en arrière et `F10` ouvre le menu Windows classique.
+L’actualisation a lieu toutes les trois minutes. Cliquez sur le bouton d’actualisation à gauche de la roue dentée ou appuyez sur `F5` pour la lancer immédiatement. Si la session expire, reconnectez-vous dans le terminal, puis actualisez manuellement. Appuyez sur `Échap` pour revenir en arrière.
 
 | Service | Première utilisation |
 | --- | --- |
 | Codex | Installez la CLI Codex avec prise en charge de `app-server` et connectez-vous dans le terminal avec votre compte abonné. |
-| Claude Code | La version 2.1.80 ou ultérieure est recommandée. Ouvrez la fiche et sélectionnez **Connecter les quotas Claude Code**. Redémarrez Claude Code, puis échangez un message avec un abonnement compatible pour que `statusLine` transmette les quotas. |
+| Claude Code | La version 2.1.80 ou ultérieure est recommandée. Cliquez sur Claude Code et sélectionnez **Connecter les quotas Claude Code**. Redémarrez Claude Code, puis échangez un message avec un abonnement compatible pour que `statusLine` transmette les quotas. |
 | Antigravity | Installez agy 1.5.28 ou ultérieur avec `agy login --status` et exécutez `agy login`. Gemini et les groupes de modèles supplémentaires sont affichés séparément. |
 
 Les outils doivent figurer dans le `PATH`. Si une commande de barre d’état existe déjà, la configuration s’arrête et la conserve. Une fois Claude connecté, laissez l’EXE à sa place et déconnectez l’intégration avant de le supprimer. La préversion Windows prend en charge ces trois services.
@@ -126,6 +130,6 @@ go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.ex
 
 ## Confidentialité et licence
 
-macOS conserve les réglages et clés API dans des fichiers JSON sous `~/.config/agentbar/`. Windows enregistre la langue dans `%APPDATA%\agentBar` et les quotas Claude dans `%LOCALAPPDATA%\agentBar`. Gardez ces fichiers et leurs sauvegardes privés. Le décompte est local. Les requêtes sont envoyées au service concerné ou à l’adresse configurée. Utilisez uniquement des commandes fiables.
+macOS conserve les réglages et clés API dans des fichiers JSON sous `~/.config/agentbar/`. Windows enregistre la langue et la disposition du panneau dans `%APPDATA%\agentBar` et les quotas Claude dans `%LOCALAPPDATA%\agentBar`. Gardez ces fichiers et leurs sauvegardes privés. Le décompte est local. Les requêtes sont envoyées au service concerné ou à l’adresse configurée. Utilisez uniquement des commandes fiables.
 
 [Licence MIT](../../LICENSE) · [Guide Windows](../../Windows/README.md) · [Services](../../docs/PROVIDER_GUIDE.md) · [Architecture](../../docs/ARCHITECTURE.md) · [Tests](../../docs/TESTING.md) · [Contribuer](../../CONTRIBUTING.md) · [Historique](../../CHANGELOG.md)

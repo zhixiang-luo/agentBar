@@ -69,6 +69,17 @@ def inspect_page(file):
     return targets, downloads
 
 
+def check_windows_previews(page, code, targets):
+    """Each guide links both Windows layouts in both themes and shows one of each."""
+    for prefix in ("tray", "tray-dark", "compact", "compact-dark", "settings", "languages", "detail"):
+        if ROOT / "assets/windows" / f"{prefix}-{code}.png" not in targets:
+            raise ValueError(f"Missing Windows {prefix} link for {code} in {page}")
+    sources = re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', page.read_text(encoding="utf-8"))
+    for prefix in ("tray", "compact-dark"):
+        if f"{RAW}assets/windows/{prefix}-{code}.png" not in sources:
+            raise ValueError(f"Missing embedded Windows {prefix} preview for {code} in {page}")
+
+
 def main():
     languages = re.search(r'var languages = \[\]string\{([^}]+)\}',
                           (ROOT / "Windows/language.go").read_text(encoding="utf-8"))
@@ -92,9 +103,7 @@ def main():
         if downloads != shared or not required <= downloads or len(downloads - required) != 1 or not any(
                 url.endswith("-guides.zip") for url in downloads):
             raise ValueError(f"Check platform downloads and checksums in {page}")
-        for prefix in ("tray", "tray-dark", "languages", "detail"):
-            if ROOT / "assets/windows" / f"{prefix}-{code}.png" not in targets:
-                raise ValueError(f"Missing {prefix} link in {page}")
+        check_windows_previews(page, code, targets)
         overview = "ui-preview.png" if code == "zh-Hans" else f"macos/layouts-{code}.png"
         previews = [overview, f"macos/settings-{code}.png", f"macos/dual-dark-{code}.png",
                     f"macos/compact-{code}.png"]
@@ -102,7 +111,9 @@ def main():
             if ROOT / "assets" / name not in targets:
                 raise ValueError(f"Missing macOS screenshot {name} in {page}")
         images.update(p for p in targets if p.suffix == ".png")
-    targets, _ = inspect_page(ROOT / "Windows/README.md")
+    windows_page = ROOT / "Windows/README.md"
+    targets, _ = inspect_page(windows_page)
+    check_windows_previews(windows_page, "zh-Hans", targets)
     images.update(p for p in targets if p.suffix == ".png")
     for image in images:
         check_png(image)

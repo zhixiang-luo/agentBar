@@ -6,8 +6,24 @@ import "strings"
 var languages = []string{"zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "fr", "de", "pt-BR", "ru"}
 
 var trayStrings = map[string][10]string{
-	"models":  {"更多模型", "更多模型", "More models", "他のモデル", "추가 모델", "Más modelos", "Autres modèles", "Mehr Modelle", "Mais modelos", "Другие модели"},
-	"noReset": {"未提供重置时间", "未提供重設時間", "Reset time unavailable", "リセット時刻は不明です", "초기화 시간 없음", "Sin hora de reinicio", "Heure non précisée", "Kein Reset-Zeitpunkt", "Sem horário de renovação", "Время сброса неизвестно"},
+	"settings":    {"设置", "設定", "Settings", "設定", "설정", "Ajustes", "Réglages", "Einstellungen", "Configurações", "Настройки"},
+	"panelLayout": {"面板布局", "面板佈局", "Panel layout", "パネルのレイアウト", "패널 레이아웃", "Diseño del panel", "Disposition du panneau", "Panel-Layout", "Layout do painel", "Вид панели"},
+	"dualColumn":  {"双列卡片", "雙列卡片", "Two-column cards", "2列カード", "두 열 카드", "Dos columnas", "Deux colonnes", "Zwei Spalten", "Duas colunas", "Две колонки"},
+	"compactList": {"紧凑列表", "緊湊列表", "Compact list", "コンパクトリスト", "간결한 목록", "Lista compacta", "Liste compacte", "Kompakte Liste", "Lista compacta", "Компактный список"},
+	"layoutError": {
+		"无法保存面板布局。", "無法儲存面板佈局。", "Couldn’t save the panel layout.",
+		"パネルのレイアウトを保存できませんでした。", "패널 레이아웃을 저장하지 못했습니다.",
+		"No se pudo guardar el diseño del panel.", "Impossible d’enregistrer la disposition du panneau.",
+		"Das Panel-Layout konnte nicht gespeichert werden.", "Não foi possível salvar o layout do painel.", "Не удалось сохранить вид панели.",
+	},
+	"compact5h":    {"5 小时", "5 小時", "5 hours", "5時間", "5시간", "5 horas", "5 h", "5 Std.", "5 horas", "5 ч"},
+	"compactWeek":  {"周额度", "每週額度", "Weekly", "週間", "주간", "Semanal", "Hebdo", "Woche", "Semanal", "Неделя"},
+	"compactMonth": {"月额度", "每月額度", "Monthly", "月間", "월간", "Mensual", "Mensuel", "Monat", "Mensal", "Месяц"},
+	"shortHourMin": {"%d 小时 %d 分后重置", "%d 小時 %d 分後重設", "Resets in %dh %dm", "%d時間%d分後", "%d시간 %d분 후 초기화", "En %d h %d min", "Dans %d h %d min", "Reset in %d h %d min", "Em %dh %dmin", "Через %d ч %d мин"},
+	"shortDayHour": {"%d 天 %d 小时后重置", "%d 天 %d 小時後重設", "Resets in %dd %dh", "%d日%d時間後", "%d일 %d시간 후 초기화", "En %d d %d h", "Dans %d j %d h", "Reset in %d T %d h", "Em %dd %dh", "Через %d д %d ч"},
+	"shortMinute":  {"%d 分钟后重置", "%d 分鐘後重設", "Resets in %d min", "%d分後にリセット", "%d분 후 초기화", "En %d min", "Dans %d min", "Reset in %d min", "Em %d min", "Через %d мин"},
+	"models":       {"更多模型", "更多模型", "More models", "他のモデル", "추가 모델", "Más modelos", "Autres modèles", "Mehr Modelle", "Mais modelos", "Другие модели"},
+	"noReset":      {"未提供重置时间", "未提供重設時間", "Reset time unavailable", "リセット時刻は不明です", "초기화 시간 없음", "Sin hora de reinicio", "Heure non précisée", "Kein Reset-Zeitpunkt", "Sem horário de renovação", "Время сброса неизвестно"},
 	"claudePlan": {
 		"需要支持额度查询的 Claude 订阅", "需要支援額度查詢的 Claude 訂閱", "Requires an eligible Claude subscription",
 		"利用枠に対応する Claude の契約が必要です", "한도를 제공하는 Claude 구독이 필요합니다", "Requiere una suscripción de Claude compatible",

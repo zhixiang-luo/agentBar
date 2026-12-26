@@ -13,20 +13,20 @@
   Check how much of your AI coding allowance is left and when it resets, from the macOS menu bar or Windows system tray.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Download the offline guides and all screenshots · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">Download the offline guides and all screenshots · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Download and install
 
 | System | Download | Installation |
 | --- | --- | --- |
-| Windows 10 / 11 portable preview | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Choose x64 for most Intel and AMD PCs or ARM64 for an Arm PC. Extract the ZIP to a permanent folder and run `agentBar.exe`. |
+| Windows 10 / 11 portable preview | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | Choose x64 for most Intel and AMD PCs or ARM64 for an Arm PC. Extract the ZIP to a permanent folder and run `agentBar.exe`. |
 | macOS 14 or later on Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Open the disk image or extract the ZIP, drag `agentBar.app` into Applications and launch it. |
 
-Check your download with [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). The Windows app is unsigned. The Mac app has an ad hoc signature and has not been notarized by Apple. Quit the old version before updating. Keep the same executable path on Windows if Claude Code is connected.
+Check your download with [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt). The Windows app is unsigned. The Mac app has an ad hoc signature and has not been notarized by Apple. Quit the old version before updating. Keep the same executable path on Windows if Claude Code is connected.
 
 ### Choose a language
 
@@ -39,21 +39,25 @@ Both apps start in **Simplified Chinese** and remember your choice. The links at
 
 Left-click or right-click the tray icon to see the **percentage remaining** and time until reset for each service. The panel follows the Windows appearance setting. These screenshots show the actual app with sample readings.
 
+The default **Two-column cards** show short-term and weekly quotas side by side. To save space, click the gear at the top right and choose **Settings → Panel layout → Compact list**. The overview returns immediately and your choice persists across restarts. You can also press `F10` and select **Panel layout** from the standard menu.
+
 <p align="center">
-  <a href="assets/windows/tray-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-en.png" width="46%" alt="Quotas in light mode" /></a>
-  <a href="assets/windows/tray-dark-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-en.png" width="46%" alt="Quotas in dark mode" /></a>
+  <a href="assets/windows/tray-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-en.png" width="46%" alt="Two-column cards in light mode" /></a>
+  <a href="assets/windows/compact-dark-en.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-en.png" width="46%" alt="Compact list in dark mode" /></a>
 </p>
+
+[Layout settings](assets/windows/settings-en.png) · [Dark cards](assets/windows/tray-dark-en.png) · [Light list](assets/windows/compact-en.png)
 
 [Antigravity model details](assets/windows/detail-en.png) · [Claude Code setup](assets/windows/setup-en.png) · [Claude Code details](assets/windows/claude-en.png) · [Windows setup, removal and build guide](Windows/README.md)
 
-- Click a card for exact local reset times and additional models. Remaining quotas at or below 10% turn red. Old readings are marked, and expired readings disappear until fresh data arrives.
-- The panel refreshes every three minutes. Click the top-right refresh icon or press `F5` to retry immediately. If your session expires, sign in from your terminal and refresh manually.
-- Use `Tab` and `Enter` to navigate, `Esc` to go back or close the panel, and `F10` for the standard Windows menu. If the tray is unavailable, a standalone window opens instead.
+- Click a provider for exact local reset times and additional models. Remaining quotas at or below 10% turn red. Old readings are marked, and expired readings disappear until fresh data arrives.
+- The panel refreshes every three minutes. Click the refresh icon to the left of the gear or press `F5` to retry immediately. If your session expires, sign in from your terminal and refresh manually.
+- Use `Tab` and `Enter` to navigate. Press `Esc` to go back or close the panel. If the tray is unavailable, a standalone window opens instead.
 
 | Service | First use |
 | --- | --- |
 | Codex | Install Codex CLI with `app-server` support and sign in to your subscription account in the terminal. |
-| Claude Code | Use version 2.1.80 or later. Click the Claude Code card and select **Connect Claude Code quotas**. Restart Claude Code and complete a conversation with an eligible subscription. If another `statusLine` command exists, setup leaves it intact and stops. |
+| Claude Code | Use version 2.1.80 or later. Click Claude Code and select **Connect Claude Code quotas**. Restart Claude Code and complete a conversation with an eligible subscription. If another `statusLine` command exists, setup leaves it intact and stops. |
 | Antigravity | Use agy 1.5.28 or later with `agy login --status` support and run `agy login`. The app reads Gemini and additional groups from `agy usage --json`. |
 
 Keep the CLIs on your `PATH`. The Windows preview supports the three services above. Local token statistics, custom providers and notifications are available on macOS.
@@ -138,7 +142,7 @@ Launch `dist/agentBar.app` directly or quit the previous version and drag the ne
 
 ## Privacy and open source
 
-The macOS app stores settings and API keys in JSON files under `~/.config/agentbar/`. Keep these files private. Token counting happens locally. Quota requests go to the relevant provider or a configured endpoint. Custom commands run on your Mac, so use only trusted sources.
+The macOS app stores settings and API keys in JSON files under `~/.config/agentbar/`. Windows stores language and layout preferences in `%APPDATA%\agentBar` and cached Claude quotas in `%LOCALAPPDATA%\agentBar`. Keep these files private. Token counting happens locally. Quota requests go to the relevant provider or a configured endpoint. Custom commands run on your Mac, so use only trusted sources.
 
 agentBar is available under the [MIT license](LICENSE). See the [architecture](docs/ARCHITECTURE.md), [testing and release checklist](docs/TESTING.md), [contributing guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
 

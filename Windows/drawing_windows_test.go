@@ -23,7 +23,8 @@ func TestNativeDashboard(t *testing.T) {
 		}
 		d := dashboard{surface: &b.surface, dark: scale == 1.5}
 		for _, code := range languages {
-			d.lang = code
+			d.lang, d.layout, d.fallback = code, dualColumn, false
+			d.navigate(0)
 			d.frame(rs, now)
 			if !d.text(code) {
 				t.Fatal("draw", code, scale)
@@ -43,7 +44,41 @@ func TestNativeDashboard(t *testing.T) {
 			if count < 80 || d.pixels[0] != 0 {
 				t.Fatalf("incomplete panel at %.2fx, %s", scale, code)
 			}
+			for _, page := range []int{panelSettings, 0, panelSettings} {
+				if page == 0 {
+					d.layout, d.fallback = compactList, true
+				}
+				d.navigate(page)
+				d.frame(rs, now)
+				if !d.text(code) {
+					t.Fatalf("draw page %d for %s, %s, %.2fx", page, d.layout, code, scale)
+				}
+			}
 		}
 		b.close()
+	}
+}
+
+func TestNativeLayoutMenu(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	isolatedLayoutFile(t)
+	a := &trayApp{language: "en", layout: loadLayout()}
+	for _, id := range []uintptr{menuCompact, menuDual} {
+		a.command(id, false)
+		if want := layoutForAction(int(id)); a.layout != want || loadLayout() != want || a.language != "en" {
+			t.Fatal("layout command did not persist independently", id)
+		}
+		menu := a.buildMenu(false)
+		if menu == 0 {
+			t.Fatal("create menu")
+		}
+		defer destroyMenu.Call(menu)
+		for _, option := range []uintptr{menuCompact, menuDual} {
+			state, _, _ := user32.NewProc("GetMenuState").Call(menu, option, 0)
+			if uint32(state) == ^uint32(0) || (state&checked != 0) != (id == option) {
+				t.Fatalf("layout %d, option %d has invalid menu state %#x", id, option, state)
+			}
+		}
 	}
 }

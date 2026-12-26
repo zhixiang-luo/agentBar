@@ -13,20 +13,20 @@
   Проверяйте остаток лимитов ИИ-инструментов для разработки и время их обновления в строке меню macOS или в области уведомлений Windows.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Скачать руководства и все снимки экрана для просмотра офлайн · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">Скачать руководства и все снимки экрана для просмотра офлайн · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Загрузка и установка
 
 | Система | Загрузка | Установка |
 | --- | --- | --- |
-| Windows 10 / 11, предварительная портативная версия | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Для большинства компьютеров Intel и AMD выберите x64, для компьютеров на Arm — ARM64. Распакуйте архив в постоянную папку и запустите `agentBar.exe`. |
+| Windows 10 / 11, предварительная портативная версия | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | Для большинства компьютеров Intel и AMD выберите x64, для компьютеров на Arm — ARM64. Распакуйте архив в постоянную папку и запустите `agentBar.exe`. |
 | macOS 14 и новее на Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Откройте DMG или распакуйте ZIP и перетащите `agentBar.app` в папку «Программы». |
 
-Сверьте контрольную сумму с [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). Версия для Windows поставляется без цифровой подписи. Приложение для Mac подписано локально и не проходило нотариальную проверку Apple. Перед обновлением закройте старую версию.
+Сверьте контрольную сумму с [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt). Версия для Windows поставляется без цифровой подписи. Приложение для Mac подписано локально и не проходило нотариальную проверку Apple. Перед обновлением закройте старую версию.
 
 ## Как включить русский язык
 
@@ -37,21 +37,25 @@
 
 ## Панель Windows
 
-Щёлкните значок левой или правой кнопкой мыши. Для каждого сервиса видны оставшийся процент и время до сброса. Если осталось 10 % или меньше, значение выделяется красным. Откройте карточку, чтобы увидеть точное местное время сброса и лимиты других моделей. Панель использует тему Windows. Если область уведомлений недоступна, откроется отдельное окно.
+Щёлкните значок левой или правой кнопкой мыши. Для каждого сервиса видны оставшийся процент и время до сброса. Если осталось 10 % или меньше, значение выделяется красным. Нажмите на название сервиса, чтобы увидеть точное местное время сброса и лимиты других моделей. Панель использует тему Windows. Если область уведомлений недоступна, откроется отдельное окно.
+
+По умолчанию выбран режим **Две колонки**. Краткосрочный и недельный лимиты показаны рядом. Чтобы панель занимала меньше места, нажмите шестерёнку вверху справа и выберите **Настройки → Вид панели → Компактный список**. Вы сразу вернётесь к обзору. Выбор сохранится после перезапуска. Пункт **Вид панели** также доступен в меню Windows по клавише `F10`.
 
 <p align="center">
-  <a href="../../assets/windows/tray-ru.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-ru.png" width="46%" alt="Остаток лимитов в светлой теме" /></a>
-  <a href="../../assets/windows/tray-dark-ru.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-ru.png" width="46%" alt="Остаток лимитов в тёмной теме" /></a>
+  <a href="../../assets/windows/tray-ru.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-ru.png" width="46%" alt="Две колонки в светлой теме" /></a>
+  <a href="../../assets/windows/compact-dark-ru.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-ru.png" width="46%" alt="Компактный список в тёмной теме" /></a>
 </p>
+
+[Настройки вида](../../assets/windows/settings-ru.png) · [Две колонки в тёмной теме](../../assets/windows/tray-dark-ru.png) · [Компактный список в светлой теме](../../assets/windows/compact-ru.png)
 
 Снимки приложения Windows с демонстрационными данными. [Подробности по моделям](../../assets/windows/detail-ru.png)
 
-Показания обновляются каждые три минуты. Для немедленной проверки нажмите кнопку вверху справа или `F5`. Если срок действия сеанса истёк, войдите в аккаунт через терминал и обновите данные вручную. Клавиша `Esc` возвращает назад, `F10` открывает стандартное меню Windows.
+Показания обновляются каждые три минуты. Для немедленной проверки нажмите кнопку обновления слева от шестерёнки или `F5`. Если срок действия сеанса истёк, войдите в аккаунт через терминал и обновите данные вручную. Нажмите `Esc` для возврата.
 
 | Сервис | Первые шаги |
 | --- | --- |
 | Codex | Установите Codex CLI с поддержкой `app-server` и войдите через терминал в аккаунт с подпиской. |
-| Claude Code | Рекомендуется версия 2.1.80 или новее. Откройте карточку, выберите «Подключить лимиты Claude Code» и перезапустите Claude Code. Проведите один диалог с подходящей подпиской, чтобы `statusLine` передала лимиты. |
+| Claude Code | Рекомендуется версия 2.1.80 или новее. Нажмите Claude Code, выберите «Подключить лимиты Claude Code» и перезапустите Claude Code. Проведите один диалог с подходящей подпиской, чтобы `statusLine` передала лимиты. |
 | Antigravity | Установите agy 1.5.28 или новее с поддержкой `agy login --status` и выполните `agy login`. Лимиты Gemini и дополнительных групп моделей отображаются отдельно. |
 
 Добавьте программы в `PATH`. Если уже задана другая команда строки состояния, настройка остановится и сохранит её. После подключения Claude оставьте EXE на прежнем месте. Перед удалением отключите интеграцию. Предварительная версия для Windows поддерживает три сервиса из таблицы.
@@ -126,6 +130,6 @@ go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.ex
 
 ## Конфиденциальность и лицензия
 
-В macOS настройки и ключи API хранятся в JSON в `~/.config/agentbar/`. В Windows язык сохраняется в `%APPDATA%\agentBar`, лимиты Claude — в `%LOCALAPPDATA%\agentBar`. Не публикуйте файлы настроек и резервные копии. Статистика рассчитывается локально. Запросы лимитов направляются сервису или на настроенный адрес. Используйте только доверенные команды.
+В macOS настройки и ключи API хранятся в JSON в `~/.config/agentbar/`. В Windows язык и вид панели сохраняются в `%APPDATA%\agentBar`, лимиты Claude — в `%LOCALAPPDATA%\agentBar`. Не публикуйте файлы настроек и резервные копии. Статистика рассчитывается локально. Запросы лимитов направляются сервису или на настроенный адрес. Используйте только доверенные команды.
 
 [Лицензия MIT](../../LICENSE) · [Руководство для Windows](../../Windows/README.md) · [Сервисы](../../docs/PROVIDER_GUIDE.md) · [Архитектура](../../docs/ARCHITECTURE.md) · [Тесты](../../docs/TESTING.md) · [Участие](../../CONTRIBUTING.md) · [История версий](../../CHANGELOG.md)

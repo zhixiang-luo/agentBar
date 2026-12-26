@@ -13,20 +13,20 @@
   macOS のメニューバーや Windows の通知領域から、AI コーディングツールの残りの利用枠とリセット時刻を確認できます。
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">オフラインガイドと全画面例をダウンロード · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">オフラインガイドと全画面例をダウンロード · ZIP</a></p>
 <!-- /offline-link -->
 
 ## ダウンロードとインストール
 
 | 環境 | ダウンロード | インストール手順 |
 | --- | --- | --- |
-| Windows 10 / 11 ポータブルプレビュー版 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Intel・AMD 搭載の PC は通常 x64、Arm 搭載の PC は ARM64 を選びます。固定のフォルダーに展開し、`agentBar.exe` を実行します。 |
+| Windows 10 / 11 ポータブルプレビュー版 | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | Intel・AMD 搭載の PC は通常 x64、Arm 搭載の PC は ARM64 を選びます。固定のフォルダーに展開し、`agentBar.exe` を実行します。 |
 | macOS 14 以降、Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | DMG を開くか ZIP を展開し、`agentBar.app` を「アプリケーション」にドラッグして起動します。 |
 
-ダウンロードの検証には [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt) を使用できます。Windows 版は未署名です。Mac 版はアドホック署名で、Apple の公証は受けていません。更新前に旧版を終了してください。
+ダウンロードの検証には [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt) を使用できます。Windows 版は未署名です。Mac 版はアドホック署名で、Apple の公証は受けていません。更新前に旧版を終了してください。
 
 ## 日本語に切り替える
 
@@ -37,21 +37,25 @@
 
 ## Windows のパネル
 
-通知領域のアイコンを左または右クリックすると、各サービスの残りの割合とリセットまでの時間が並びます。残り 10% 以下は赤で表示されます。カードをクリックすると、現地時刻でのリセット日時と追加のモデルを確認できます。外観は Windows の設定に従います。通知領域が使えない場合は独立したウィンドウが開きます。
+通知領域のアイコンを左または右クリックすると、各サービスの残りの割合とリセットまでの時間が並びます。残り 10% 以下は赤で表示されます。サービス名をクリックすると、現地時刻でのリセット日時と追加のモデルを確認できます。外観は Windows の設定に従います。通知領域が使えない場合は独立したウィンドウが開きます。
+
+初期設定の **2列カード** では、短時間の上限と週間上限を横に並べて表示します。省スペースで表示するには、右上の歯車をクリックし、**設定 → パネルのレイアウト → コンパクトリスト** を選びます。選択するとすぐに一覧に戻り、再起動後も設定は保持されます。`F10` で開く標準メニューの「パネルのレイアウト」からも切り替えられます。
 
 <p align="center">
-  <a href="../../assets/windows/tray-ja.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-ja.png" width="46%" alt="ライトモードの利用枠" /></a>
-  <a href="../../assets/windows/tray-dark-ja.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-ja.png" width="46%" alt="ダークモードの利用枠" /></a>
+  <a href="../../assets/windows/tray-ja.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-ja.png" width="46%" alt="ライトモードの2列カード" /></a>
+  <a href="../../assets/windows/compact-dark-ja.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-ja.png" width="46%" alt="ダークモードのコンパクトリスト" /></a>
 </p>
+
+[レイアウト設定](../../assets/windows/settings-ja.png) · [ダークモードの2列カード](../../assets/windows/tray-dark-ja.png) · [ライトモードのコンパクトリスト](../../assets/windows/compact-ja.png)
 
 実際の Windows アプリにサンプルデータを表示した画面です。[モデルごとの詳細](../../assets/windows/detail-ja.png)
 
-3 分ごとに自動更新します。右上の更新ボタンまたは `F5` ですぐに再確認できます。ログインが切れたときは、ターミナルでログインしてから手動で更新してください。`Esc` で戻り、`F10` で標準メニューが開きます。
+3 分ごとに自動更新します。右上の更新ボタンまたは `F5` ですぐに再確認できます。ログインが切れたときは、ターミナルでログインしてから手動で更新してください。`Esc` で前の画面に戻ります。
 
 | サービス | 初回の設定 |
 | --- | --- |
 | Codex | `app-server` 対応の Codex CLI をインストールし、ターミナルで契約中のアカウントにログインします。 |
-| Claude Code | 2.1.80 以降を推奨します。カードを開いて「Claude Code の利用枠を連携」を選び、Claude Code を再起動します。対象プランで会話を 1 回行い、`statusLine` に利用枠が届くと表示されます。 |
+| Claude Code | 2.1.80 以降を推奨します。Claude Code を開いて「Claude Code の利用枠を連携」を選び、Claude Code を再起動します。対象プランで会話を 1 回行い、`statusLine` に利用枠が届くと表示されます。 |
 | Antigravity | `agy login --status` 対応の agy 1.5.28 以降を用意し、`agy login` を実行します。Gemini と追加のモデルグループを表示します。 |
 
 各 CLI を `PATH` に追加してください。既存の別のステータス行コマンドは上書きしません。Claude Code と連携した後は EXE の場所を変えず、削除する前に連携を解除してください。Windows プレビュー版の対象は上記の 3 サービスです。
@@ -126,6 +130,6 @@ go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.ex
 
 ## プライバシーとライセンス
 
-macOS の設定と API キーは `~/.config/agentbar/` の JSON に保存されます。Windows の言語は `%APPDATA%\agentBar`、Claude の利用枠は `%LOCALAPPDATA%\agentBar` に保存されます。設定とバックアップは公開しないでください。集計は端末内で行い、利用枠の照会は該当サービスまたは指定した接続先に送信します。信頼できるコマンドだけを使用してください。
+macOS の設定と API キーは `~/.config/agentbar/` の JSON に保存されます。Windows の言語とレイアウトの設定は `%APPDATA%\agentBar`、Claude の利用枠は `%LOCALAPPDATA%\agentBar` に保存されます。設定とバックアップは公開しないでください。集計は端末内で行い、利用枠の照会は該当サービスまたは指定した接続先に送信します。信頼できるコマンドだけを使用してください。
 
 [MIT ライセンス](../../LICENSE) · [Windows ガイド](../../Windows/README.md) · [設定](../../docs/PROVIDER_GUIDE.md) · [設計](../../docs/ARCHITECTURE.md) · [テスト](../../docs/TESTING.md) · [貢献方法](../../CONTRIBUTING.md) · [変更履歴](../../CHANGELOG.md)

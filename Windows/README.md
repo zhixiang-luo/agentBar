@@ -5,7 +5,7 @@
   <a href="../docs/i18n/README.es.md">Español</a> &nbsp;·&nbsp; <a href="../docs/i18n/README.fr.md">Français</a> &nbsp;·&nbsp; <a href="../docs/i18n/README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="../docs/i18n/README.pt-BR.md">Português (Brasil)</a> &nbsp;·&nbsp; <a href="../docs/i18n/README.ru.md">Русский</a>
 </p>
 
-[返回项目主页](../README.md) · [下载 Windows v0.4.1](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1) · [旧版 v0.4.0](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0)
+[返回项目主页](../README.md) · [下载 Windows v0.4.3](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3) · [上一版 Windows v0.4.1](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1) · [旧版 v0.4.0](https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.0)
 
 ## 安装与使用
 
@@ -13,14 +13,22 @@
 2. 解压到自己的固定目录，双击 `agentBar.exe`。程序会在任务栏通知区域显示小猪图标，找不到时展开隐藏图标。便携预览版未做代码签名。请核对发布页的 SHA256SUMS.txt。
 3. 左键或右键点图标，查看各平台的剩余额度与重置倒计时。默认简体中文。点左下角的地球图标选择语言，右下角退出。版本升级前先退出旧版，并将新 EXE 放在原位置。
 
-## 查看额度
+## 切换面板布局
+
+首次安装或从旧版升级，默认使用**双列卡片**。每个平台的短期和每周额度并排显示。想节省屏幕空间，点右上角齿轮，在**设置 → 面板布局**里选择**紧凑列表**。选中后立即返回概览，重启后保留选择。两种布局都跟随系统的浅色或深色外观。
 
 <p align="center">
-  <a href="../assets/windows/tray-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-zh-Hans.png" width="46%" alt="Windows 浅色面板" /></a>
-  <a href="../assets/windows/tray-dark-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-zh-Hans.png" width="46%" alt="Windows 深色面板" /></a>
+  <a href="../assets/windows/tray-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-zh-Hans.png" width="46%" alt="Windows 浅色双列卡片" /></a>
+  <a href="../assets/windows/compact-dark-zh-Hans.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-zh-Hans.png" width="46%" alt="Windows 深色紧凑列表" /></a>
 </p>
 
-实际 Windows 窗口截图，账号与额度使用演示数据。外观跟随系统。点卡片进入详情，查看采集时间、按本机时区显示的重置时间及附加模型。余量不超过 10% 时标红，过期后等待新读数。右上角可立即刷新，正常情况下每 3 分钟自动刷新。
+[查看布局设置](../assets/windows/settings-zh-Hans.png) · [深色双列卡片](../assets/windows/tray-dark-zh-Hans.png) · [浅色紧凑列表](../assets/windows/compact-zh-Hans.png)
+
+上图是 Windows 原生界面，使用演示数据。也可按 `F10`，在标准菜单的「面板布局」中切换。两种布局共用相同的额度读数，切换布局不会额外查询平台。
+
+## 查看额度
+
+点平台进入详情，查看采集时间、按本机时区显示的重置时间及附加模型。余量不超过 10% 时标红，过期后等待新读数。点齿轮左侧的刷新按钮可立即查询，正常情况下每 3 分钟自动刷新。
 
 [语言选择](../assets/windows/languages-zh-Hans.png) · [反重力详情](../assets/windows/detail-zh-Hans.png) · [首次连接 Claude](../assets/windows/setup-zh-Hans.png) · [Claude 详情](../assets/windows/claude-zh-Hans.png)
 
@@ -39,9 +47,9 @@
 
 ## 本机数据与移除
 
-- 语言选择保存在 `%APPDATA%\agentBar\language.txt`。Claude 的额度及更新时间保存在 `%LOCALAPPDATA%\agentBar\claude-code.json`，不记录会话文本。
+- 语言和布局分别保存在 `%APPDATA%\agentBar\language.txt` 和 `%APPDATA%\agentBar\layout.txt`。Claude 的额度及更新时间保存在 `%LOCALAPPDATA%\agentBar\claude-code.json`，不记录会话文本。
 - 接入 Claude 需要 Windows PowerShell。程序只在确认后修改 `%USERPROFILE%\.claude\settings.json` 或 `CLAUDE_CONFIG_DIR` 下的设置文件。已有文件会先在同一目录备份为 `settings.json.agentBar-*.bak`。备份可能含原配置中的敏感信息，请保留在私人目录。
-- 已有其他状态栏命令时会停止接入，保留原配置。若接入后移动了 EXE，可再次点接入以更新路径。卸载前先在 Claude Code 卡片中停止采集，再退出并移除 EXE。可按需删除上述语言和额度文件。
+- 已有其他状态栏命令时会停止接入，保留原配置。若接入后移动了 EXE，可再次点接入以更新路径。卸载前先在 Claude Code 详情中停止采集，再退出并移除 EXE。可按需删除上述语言、布局和额度文件。
 - 预览版只读取 CLI 提供的数据。网络与代理取决于相应 CLI 的配置。请勿将个人配置、日志或真实额度缓存提交到仓库。
 
 ## 自行构建

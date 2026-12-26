@@ -13,20 +13,20 @@
   Consulta cuánto te queda de tus cuotas de programación con IA y cuándo se renuevan desde la barra de menús de macOS o la bandeja de Windows.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Descargar las guías sin conexión y todas las capturas · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">Descargar las guías sin conexión y todas las capturas · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Descarga e instalación
 
 | Sistema | Descarga | Instalación |
 | --- | --- | --- |
-| Windows 10 / 11, versión portátil preliminar | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Elige x64 para la mayoría de los equipos Intel o AMD y ARM64 para equipos con Arm. Descomprime el ZIP en una carpeta fija y ejecuta `agentBar.exe`. |
+| Windows 10 / 11, versión portátil preliminar | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | Elige x64 para la mayoría de los equipos Intel o AMD y ARM64 para equipos con Arm. Descomprime el ZIP en una carpeta fija y ejecuta `agentBar.exe`. |
 | macOS 14 o posterior con Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Abre el DMG o descomprime el ZIP y arrastra `agentBar.app` a Aplicaciones. |
 
-Verifica la descarga con [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). La aplicación de Windows se distribuye sin firma. La de macOS tiene una firma local y carece de certificación de Apple. Cierra la versión anterior antes de actualizar.
+Verifica la descarga con [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt). La aplicación de Windows se distribuye sin firma. La de macOS tiene una firma local y carece de certificación de Apple. Cierra la versión anterior antes de actualizar.
 
 ## Cambiar el idioma
 
@@ -37,21 +37,25 @@ Ambas aplicaciones se abren en chino simplificado la primera vez y recuerdan tu 
 
 ## Panel de Windows
 
-Haz clic con cualquiera de los dos botones en el icono de la bandeja para consultar el porcentaje disponible y el tiempo hasta la renovación. Cuando queda un 10 % o menos, la cifra aparece en rojo. Abre una tarjeta para consultar la hora local exacta y las cuotas de otros modelos. El panel sigue el tema del sistema y se abre en una ventana independiente si la bandeja no está disponible.
+Haz clic con cualquiera de los dos botones en el icono de la bandeja para consultar el porcentaje disponible y el tiempo hasta la renovación. Cuando queda un 10 % o menos, la cifra aparece en rojo. Pulsa un servicio para consultar la hora local exacta y las cuotas de otros modelos. El panel sigue el tema del sistema y se abre en una ventana independiente si la bandeja no está disponible.
+
+La vista predeterminada **Dos columnas** muestra juntas las cuotas de corto plazo y semanales. Para ahorrar espacio, pulsa el engranaje de arriba a la derecha y elige **Ajustes → Diseño del panel → Lista compacta**. Volverás al resumen de inmediato y la opción se conservará al reiniciar. También puedes pulsar `F10` y elegir **Diseño del panel** en el menú de Windows.
 
 <p align="center">
-  <a href="../../assets/windows/tray-es.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-es.png" width="46%" alt="Cuotas disponibles en modo claro" /></a>
-  <a href="../../assets/windows/tray-dark-es.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-es.png" width="46%" alt="Cuotas disponibles en modo oscuro" /></a>
+  <a href="../../assets/windows/tray-es.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-es.png" width="46%" alt="Dos columnas en modo claro" /></a>
+  <a href="../../assets/windows/compact-dark-es.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-es.png" width="46%" alt="Lista compacta en modo oscuro" /></a>
 </p>
+
+[Ajustes de diseño](../../assets/windows/settings-es.png) · [Dos columnas en modo oscuro](../../assets/windows/tray-dark-es.png) · [Lista compacta en modo claro](../../assets/windows/compact-es.png)
 
 Capturas de la aplicación de Windows con datos de ejemplo. [Detalles por modelo](../../assets/windows/detail-es.png)
 
-Los datos se actualizan cada tres minutos. Usa el botón superior derecho o `F5` para volver a consultar. Si caduca la sesión, inicia sesión en la terminal y actualiza manualmente. `Esc` vuelve atrás y `F10` abre el menú estándar de Windows.
+Los datos se actualizan cada tres minutos. Usa el botón de actualización a la izquierda del engranaje o `F5` para volver a consultar. Si caduca la sesión, inicia sesión en la terminal y actualiza manualmente. Pulsa `Esc` para volver atrás.
 
 | Servicio | Primeros pasos |
 | --- | --- |
 | Codex | Instala la CLI de Codex con soporte para `app-server` e inicia sesión en la terminal con tu cuenta de suscripción. |
-| Claude Code | Recomendamos la versión 2.1.80 o posterior. Abre la tarjeta, elige **Conectar cuotas de Claude Code** y reinicia Claude Code. Completa una conversación con una suscripción compatible para recibir las cuotas a través de `statusLine`. |
+| Claude Code | Recomendamos la versión 2.1.80 o posterior. Pulsa Claude Code, elige **Conectar cuotas de Claude Code** y reinicia Claude Code. Completa una conversación con una suscripción compatible para recibir las cuotas a través de `statusLine`. |
 | Antigravity | Instala agy 1.5.28 o posterior con soporte para `agy login --status` y ejecuta `agy login`. Gemini y los grupos adicionales aparecen por separado. |
 
 Incluye las herramientas en `PATH`. Si ya existe otro comando de barra de estado, la conexión de Claude se detiene y lo conserva. Mantén el EXE en su ubicación y desconecta la integración antes de eliminarlo. Esta versión para Windows admite los tres servicios indicados.
@@ -126,6 +130,6 @@ go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.ex
 
 ## Privacidad y licencia
 
-macOS guarda la configuración y las claves de API en archivos JSON en `~/.config/agentbar/`. Windows guarda el idioma en `%APPDATA%\agentBar` y las cuotas de Claude en `%LOCALAPPDATA%\agentBar`. Protege tus archivos y copias de seguridad. El recuento se realiza en el equipo. Las consultas se envían al proveedor o al destino configurado. Usa solo comandos de confianza.
+macOS guarda la configuración y las claves de API en archivos JSON en `~/.config/agentbar/`. Windows guarda el idioma y el diseño en `%APPDATA%\agentBar` y las cuotas de Claude en `%LOCALAPPDATA%\agentBar`. Protege tus archivos y copias de seguridad. El recuento se realiza en el equipo. Las consultas se envían al proveedor o al destino configurado. Usa solo comandos de confianza.
 
 [Licencia MIT](../../LICENSE) · [Guía de Windows](../../Windows/README.md) · [Servicios](../../docs/PROVIDER_GUIDE.md) · [Arquitectura](../../docs/ARCHITECTURE.md) · [Pruebas](../../docs/TESTING.md) · [Contribuir](../../CONTRIBUTING.md) · [Cambios](../../CHANGELOG.md)

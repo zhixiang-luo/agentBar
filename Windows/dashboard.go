@@ -27,6 +27,9 @@ const (
 	footerAction   = 9
 	retryAction    = 21
 	menuLanguage   = 10
+	panelSettings  = 22
+	menuDual       = 23
+	menuCompact    = 24
 	menuDetails    = 100
 )
 
@@ -52,6 +55,7 @@ type target struct {
 }
 type dashboard struct {
 	lang                            string
+	layout                          panelLayout
 	dark, fallback, busy, connected bool
 	page, offset, hover, focus      int
 	targets                         []target
@@ -104,17 +108,24 @@ func activeWindows(r Reading, now time.Time) []Window {
 	return ws
 }
 func countdown(lang string, now, reset time.Time) string {
+	return resetCountdown(lang, now, reset, false)
+}
+func resetCountdown(lang string, now, reset time.Time, short bool) string {
 	if reset.IsZero() || !reset.After(now) {
 		return ""
+	}
+	day, hour, minute := "dayHour", "hourMin", "minute"
+	if short {
+		day, hour, minute = "shortDayHour", "shortHourMin", "shortMinute"
 	}
 	m := int(math.Ceil(reset.Sub(now).Minutes()))
 	switch {
 	case m >= 1440:
-		return fmt.Sprintf(translate(lang, "dayHour"), m/1440, m%1440/60)
+		return fmt.Sprintf(translate(lang, day), m/1440, m%1440/60)
 	case m >= 60:
-		return fmt.Sprintf(translate(lang, "hourMin"), m/60, m%60)
+		return fmt.Sprintf(translate(lang, hour), m/60, m%60)
 	default:
-		return fmt.Sprintf(translate(lang, "minute"), m)
+		return fmt.Sprintf(translate(lang, minute), m)
 	}
 }
 func (d *dashboard) frame(readings [providerCount]Reading, now time.Time) {
@@ -125,12 +136,14 @@ func (d *dashboard) frame(readings [providerCount]Reading, now time.Time) {
 	if d.dark {
 		d.p = night
 	}
-	body := box{0, 0, panelWidth, panelHeight}
-	d.shadow()
+	body := box{0, 0, panelWidth, d.pageHeight()}
+	d.shadow(body.h)
 	d.round(body, 21, mix(d.p.canvas, d.p.body, .22))
 	d.round(body.inset(1), 20, d.p.canvas)
 
 	switch {
+	case d.page == panelSettings:
+		d.settings()
 	case d.page == chooseLanguage:
 		d.picker()
 	case d.page >= menuDetails && d.page < menuDetails+providerCount:
@@ -188,6 +201,11 @@ func (d *dashboard) refreshButton() {
 			d.round(b, 10, d.p.hover)
 		}
 		d.line(x-6, 31, x+6, 31, 1.7, d.p.body)
+		x -= 39
+	}
+	if d.page == 0 {
+		// The gear stays available during a refresh, including in the standalone panel.
+		defer d.settingsButton(x)
 		x -= 39
 	}
 	c := d.p.body
@@ -263,25 +281,46 @@ func summaryGroup(ws []Window) (string, []Window) {
 }
 func (d *dashboard) home(readings [providerCount]Reading, now time.Time) {
 	d.mark(brand, 15, 11, 40)
-	d.label(box{62, 11, 96, 39}, "agentBar", 21, 700, d.p.title, left)
-	d.round(box{162, 23, 1, 17}, .5, mix(d.p.line, d.p.body, .14))
 	status := d.tr("balances")
 	if d.busy {
 		status = d.tr("refreshing")
 	} else if d.selected(menuRefresh) {
 		status = d.tr("refresh")
 	}
-	titleW := float64(147)
-	if d.fallback {
-		titleW -= 39
+	if d.selected(panelSettings) {
+		status = d.tr("settings")
 	}
-	d.label(box{175, 15, titleW, 34}, status, 13, 400, d.p.muted, left)
+	if d.fallback {
+		// Leave room for the standalone window's third header control.
+		d.label(box{62, 8, 182, 24}, "agentBar", 18, 700, d.p.title, left)
+		d.label(box{62, 32, 182, 20}, status, 12, 400, d.p.muted, left)
+	} else {
+		d.label(box{62, 11, 96, 39}, "agentBar", 21, 700, d.p.title, left)
+		d.round(box{162, 23, 1, 17}, .5, mix(d.p.line, d.p.body, .14))
+		d.label(box{175, 15, 108, 34}, status, 13, 400, d.p.muted, left)
+	}
 	d.refreshButton()
+	compact := d.layout == compactList
+	if compact {
+		d.tile(box{12, cardTop, panelWidth - 24, compactRowHeight * providerCount}, false)
+	}
 	for id, r := range readings {
-		y := float64(cardTop + id*cardStep)
-		b := box{12, y, panelWidth - 24, cardHeight}
+		b := box{12, float64(cardTop + id*cardStep), panelWidth - 24, cardHeight}
+		if compact {
+			b.y, b.h = float64(cardTop+id*compactRowHeight), compactRowHeight
+		}
 		selected := d.action(b, menuDetails+id)
-		d.tile(b, selected)
+		if compact {
+			if id > 0 {
+				d.round(box{30, b.y, 322, 1}, .5, d.p.line)
+			}
+			if selected {
+				d.round(b.inset(4), 12, d.p.canvas)
+			}
+		} else {
+			d.tile(b, selected)
+		}
+		y := b.y
 		d.provider(id, 42, y+26)
 		d.label(box{63, y + 10, 151, 31}, providerName(d.lang, id), 16, 600, d.p.title, left)
 		arrow := d.p.muted
@@ -304,7 +343,11 @@ func (d *dashboard) home(readings [providerCount]Reading, now time.Time) {
 		case tag != "" && len(visible) < len(windows):
 			tag += "  +"
 		}
-		d.label(box{203, y + 11, 125, 29}, tag, 12, 500, d.p.muted, right)
+		d.label(box{216, y + 11, 112, 29}, tag, 12, 500, d.p.muted, right)
+		if compact {
+			d.compactRows(id, r.Status, visible, now, y)
+			continue
+		}
 		w := float64(147)
 		if len(visible) == 1 {
 			w = 322
@@ -330,13 +373,16 @@ func (d *dashboard) home(readings [providerCount]Reading, now time.Time) {
 			d.label(box{x + 17, y + 98, w - 16, 24}, text, 12.5, 400, d.p.muted, left)
 		}
 	}
+	d.homeFooter(d.pageHeight() - (panelHeight - footerY))
+}
+func (d *dashboard) homeFooter(footerY float64) {
 	globe := d.p.body
 	b := box{13, footerY + 2, 200, 36}
 	if d.action(b, chooseLanguage) {
 		globe = d.p.accent
 		d.round(b, 10, d.p.hover)
 	}
-	x, y := 32., float64(footerY+20)
+	x, y := 32., footerY+20
 	d.arc(x, y, 7.5, 7.5, 0, 2*math.Pi, 1.45, globe)
 	d.arc(x, y, 3.25, 7.5, 0, 2*math.Pi, 1.2, globe)
 	d.line(x-7.5, y, x+7.5, y, 1.2, globe)
@@ -359,7 +405,11 @@ func (d *dashboard) empty(id int, status string, y float64, selected bool) {
 	if selected {
 		accent = d.p.accent
 	}
-	d.round(box{29, y + 53, 324, 63}, 10, d.p.canvas)
+	if d.layout == compactList {
+		y -= 11
+	} else {
+		d.round(box{29, y + 53, 324, 63}, 10, d.p.canvas)
+	}
 	msg := d.tr(status)
 	hint := ""
 	switch {
@@ -409,7 +459,7 @@ func (d *dashboard) picker() {
 	d.footerBack()
 }
 func (d *dashboard) footerBack() {
-	b := box{62, 500, 258, 36}
+	b := box{62, d.pageHeight() - 46, 258, 36}
 	if d.action(b, footerAction) {
 		d.round(b, 11, d.p.hover)
 	}

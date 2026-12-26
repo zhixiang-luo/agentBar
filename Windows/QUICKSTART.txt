@@ -2,8 +2,10 @@ agentBar for Windows
 
 简体中文
 解压到固定目录，运行 agentBar.exe，在任务栏通知区域点击小猪图标。
-左下角地球图标切换语言。点击卡片查看重置时间，右上角刷新或按 F5。
-若托盘不可用，独立面板会自动打开。Esc 返回，F10 打开系统菜单。
+默认使用双列卡片。点右上角齿轮，在「设置 → 面板布局」选择「紧凑列表」
+或「双列卡片」。选中后自动返回概览，重启后仍保留选择。
+点左下角地球图标切换语言，点平台查看重置时间，按 F5 刷新，Esc 返回。
+按 F10 也可在系统菜单的「面板布局」中切换。托盘不可用时会打开独立面板。
 
 • Codex 需要支持 app-server 的 Codex CLI。先在终端登录订阅账号。
 • 反重力需要 agy 1.5.28 或更新版本。先执行 agy login，再刷新。
@@ -18,8 +20,12 @@ English
 Extract the ZIP to a permanent folder. Run agentBar.exe and click the pig
 icon in the notification area. The default language is Simplified Chinese.
 Select the globe in the bottom left and choose your language by name.
-Open a card for reset times. F5 refreshes, Esc goes back, F10 opens the
-standard menu. A standalone panel opens if the tray is unavailable.
+Two-column cards are the default. Click the gear at the top right, then
+choose Compact list or Two-column cards under Settings → Panel layout.
+The overview returns immediately and your choice persists across restarts.
+Open a provider for reset times. F5 refreshes and Esc goes back. F10 opens
+the standard menu, where you can also change the panel layout. A standalone
+panel opens if the tray is unavailable.
 
 • Sign in to your subscription using Codex CLI with app-server support.
 • For Antigravity, install agy 1.5.28 or later, run agy login and refresh.

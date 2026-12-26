@@ -59,7 +59,7 @@ func TestDashboardLayout(t *testing.T) {
 		d := sampleDashboard(scale)
 		d.dark = scale > 1
 		d.frame(rs, now)
-		if d.hit(100, 102) != menuDetails || d.hit(140, 255) != menuDetails+claude || d.hit(224, 449) != menuDetails+antigravity || d.hit(68, 518) != chooseLanguage || d.hit(320, 518) != menuExit || d.hit(346, 31) != menuRefresh || d.hit(380, 545) != 0 {
+		if d.hit(100, 102) != menuDetails || d.hit(140, 255) != menuDetails+claude || d.hit(224, 449) != menuDetails+antigravity || d.hit(68, 518) != chooseLanguage || d.hit(320, 518) != menuExit || d.hit(307, 31) != menuRefresh || d.hit(346, 31) != panelSettings || d.hit(380, 545) != 0 {
 			t.Fatal("actions", scale)
 		}
 		if !hasLabel(&d, "74%") || !hasLabel(&d, "38%") || !hasLabel(&d, "2 小时 33 分后重置") {

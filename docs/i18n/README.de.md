@@ -13,20 +13,20 @@
   Behalte in der macOS-Menüleiste oder im Windows-Infobereich im Blick, wie viel KI-Kontingent dir bleibt und wann es zurückgesetzt wird.
 </p>
 
-<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.1">v0.4.1</a> &nbsp; · &nbsp; MIT</p>
+<p align="center">macOS 14+ · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.2">v0.4.2</a> &nbsp; · &nbsp; Windows 10/11 · <a href="https://github.com/zhixiang-luo/agentBar/releases/tag/v0.4.3">v0.4.3</a> &nbsp; · &nbsp; MIT</p>
 
 <!-- offline-link -->
-<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-guides.zip">Offline-Anleitungen und alle Screenshots herunterladen · ZIP</a></p>
+<p align="center"><a href="https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-guides.zip">Offline-Anleitungen und alle Screenshots herunterladen · ZIP</a></p>
 <!-- /offline-link -->
 
 ## Download und Installation
 
 | System | Download | Installation |
 | --- | --- | --- |
-| Windows 10 / 11, portable Vorschau | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/agentBar-v0.4.1-windows-arm64.zip) | Für die meisten Intel- und AMD-PCs passt x64, für Arm-PCs ARM64. Entpacke die ZIP-Datei in einen festen Ordner und öffne `agentBar.exe`. |
+| Windows 10 / 11, portable Vorschau | [x64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-x64.zip) · [ARM64 ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/agentBar-v0.4.3-windows-arm64.zip) | Für die meisten Intel- und AMD-PCs passt x64, für Arm-PCs ARM64. Entpacke die ZIP-Datei in einen festen Ordner und öffne `agentBar.exe`. |
 | macOS 14 oder neuer mit Apple Silicon | [DMG](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.dmg) · [ZIP](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/agentBar-v0.4.2-macos.zip) | Öffne das DMG oder entpacke die ZIP-Datei. Ziehe `agentBar.app` in den Ordner „Programme“. |
 
-Prüfsummen für den Download findest du unter [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.1/SHA256SUMS.txt). Die Windows-App ist unsigniert. Die Mac-App ist lokal signiert und wurde von Apple nicht notarisiert. Beende die alte Version vor einem Update.
+Prüfsummen für den Download findest du unter [macOS SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.2/SHA256SUMS.txt) · [Windows SHA-256](https://github.com/zhixiang-luo/agentBar/releases/download/v0.4.3/SHA256SUMS.txt). Die Windows-App ist unsigniert. Die Mac-App ist lokal signiert und wurde von Apple nicht notarisiert. Beende die alte Version vor einem Update.
 
 ## Auf Deutsch umstellen
 
@@ -37,21 +37,25 @@ Beim ersten Start erscheint die Oberfläche auf vereinfachtem Chinesisch. Deine 
 
 ## Windows-Ansicht
 
-Ein Links- oder Rechtsklick auf das Symbol zeigt den verbleibenden Anteil und die Zeit bis zum nächsten Reset. Bei höchstens 10 % erscheint der Wert rot. Klicke auf eine Karte, um den genauen Zeitpunkt in Ortszeit und weitere Modelle zu sehen. Das Erscheinungsbild folgt dem Windows-Design. Wenn der Infobereich nicht verfügbar ist, öffnet sich ein separates Fenster.
+Ein Links- oder Rechtsklick auf das Symbol zeigt den verbleibenden Anteil und die Zeit bis zum nächsten Reset. Bei höchstens 10 % erscheint der Wert rot. Klicke auf einen Dienst, um den genauen Zeitpunkt in Ortszeit und weitere Modelle zu sehen. Das Erscheinungsbild folgt dem Windows-Design. Wenn der Infobereich nicht verfügbar ist, öffnet sich ein separates Fenster.
+
+Die Standardansicht **Zwei Spalten** zeigt Kurzzeit- und Wochenkontingente nebeneinander. Für eine platzsparende Ansicht klicke oben rechts auf das Zahnrad und wähle **Einstellungen → Panel-Layout → Kompakte Liste**. Du kehrst sofort zur Übersicht zurück. Die Auswahl bleibt nach dem Neustart erhalten. Über `F10` erreichst du **Panel-Layout** auch im Windows-Menü.
 
 <p align="center">
-  <a href="../../assets/windows/tray-de.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-de.png" width="46%" alt="Restkontingente im hellen Design" /></a>
-  <a href="../../assets/windows/tray-dark-de.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-dark-de.png" width="46%" alt="Restkontingente im dunklen Design" /></a>
+  <a href="../../assets/windows/tray-de.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/tray-de.png" width="46%" alt="Zwei Spalten im hellen Design" /></a>
+  <a href="../../assets/windows/compact-dark-de.png"><img src="https://raw.githubusercontent.com/zhixiang-luo/agentBar/main/assets/windows/compact-dark-de.png" width="46%" alt="Kompakte Liste im dunklen Design" /></a>
 </p>
+
+[Layout-Einstellungen](../../assets/windows/settings-de.png) · [Zwei Spalten im dunklen Design](../../assets/windows/tray-dark-de.png) · [Kompakte Liste im hellen Design](../../assets/windows/compact-de.png)
 
 Aufnahmen der Windows-App mit Beispieldaten. [Einzelne Modelle ansehen](../../assets/windows/detail-de.png)
 
-Die Anzeige aktualisiert sich alle drei Minuten. Über die Schaltfläche oben rechts oder `F5` kannst du sofort erneut prüfen. Melde dich bei einer abgelaufenen Sitzung zuerst im Terminal an und aktualisiere dann manuell. Mit `Esc` gehst du zurück, mit `F10` öffnest du das klassische Windows-Menü.
+Die Anzeige aktualisiert sich alle drei Minuten. Klicke für eine sofortige Aktualisierung auf den Pfeil links neben dem Zahnrad oder drücke `F5`. Melde dich bei einer abgelaufenen Sitzung zuerst im Terminal an und aktualisiere dann manuell. Mit `Esc` gehst du zurück.
 
 | Dienst | Erste Schritte |
 | --- | --- |
 | Codex | Installiere die Codex CLI mit `app-server` und melde dich im Terminal mit deinem Abo-Konto an. |
-| Claude Code | Empfohlen wird Version 2.1.80 oder neuer. Öffne die Karte, wähle **Claude Code-Kontingente verbinden** und starte Claude Code neu. Führe mit einem unterstützten Abo eine Unterhaltung, damit `statusLine` die Kontingente melden kann. |
+| Claude Code | Empfohlen wird Version 2.1.80 oder neuer. Klicke auf Claude Code, wähle **Claude Code-Kontingente verbinden** und starte Claude Code neu. Führe mit einem unterstützten Abo eine Unterhaltung, damit `statusLine` die Kontingente melden kann. |
 | Antigravity | Installiere agy ab 1.5.28 mit Unterstützung für `agy login --status` und führe `agy login` aus. Gemini und zusätzliche Modellgruppen werden getrennt angezeigt. |
 
 Die Programme müssen über `PATH` erreichbar sein. Ein vorhandener fremder Statuszeilenbefehl bleibt erhalten und die Einrichtung wird abgebrochen. Verschiebe die EXE nach der Verbindung mit Claude Code nicht. Trenne die Verbindung vor dem Löschen. Die Windows-Vorschau unterstützt die drei aufgeführten Dienste.
@@ -126,6 +130,6 @@ go build -trimpath -buildvcs=false -ldflags="-H=windowsgui -s -w" -o agentBar.ex
 
 ## Datenschutz und Lizenz
 
-macOS speichert Einstellungen und API-Schlüssel in JSON-Dateien unter `~/.config/agentbar/`. Windows speichert die Sprache unter `%APPDATA%\agentBar` und Claude-Kontingente unter `%LOCALAPPDATA%\agentBar`. Halte Dateien und Sicherungen vertraulich. Die Statistik entsteht lokal. Anfragen gehen an den jeweiligen Dienst oder den konfigurierten Endpunkt. Verwende nur vertrauenswürdige Befehle.
+macOS speichert Einstellungen und API-Schlüssel in JSON-Dateien unter `~/.config/agentbar/`. Windows speichert Sprache und Panel-Layout unter `%APPDATA%\agentBar` und Claude-Kontingente unter `%LOCALAPPDATA%\agentBar`. Halte Dateien und Sicherungen vertraulich. Die Statistik entsteht lokal. Anfragen gehen an den jeweiligen Dienst oder den konfigurierten Endpunkt. Verwende nur vertrauenswürdige Befehle.
 
 [MIT-Lizenz](../../LICENSE) · [Windows-Anleitung](../../Windows/README.md) · [Dienste](../../docs/PROVIDER_GUIDE.md) · [Architektur](../../docs/ARCHITECTURE.md) · [Tests](../../docs/TESTING.md) · [Mitwirken](../../CONTRIBUTING.md) · [Änderungen](../../CHANGELOG.md)

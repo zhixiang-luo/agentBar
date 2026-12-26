@@ -17,6 +17,7 @@ macOS 版使用 SwiftUI 和 AppKit。Windows 便携预览版使用 Go，代码�
 
 - 两端默认均为简体中文，共 10 种界面语言。macOS 从「设置 → 平台管理 → 界面语言」切换。Windows 从面板左下角的地球图标切换，词条位于 [language.go](../Windows/language.go)。
 - Windows 的 [dashboard.go](../Windows/dashboard.go) 处理额度分组、卡片和交互区域，[dashboard_windows.go](../Windows/dashboard_windows.go) 管理 Win32 浮窗与键盘事件。[drawing_windows.go](../Windows/drawing_windows.go) 用 GDI 渲染字体并合成透明窗口。[托盘主循环](../Windows/tray_windows.go) 保留 F10 标准菜单和无托盘时的备用路径。
+- Windows 版的「设置 → 面板布局」与 F10 菜单共用同一项偏好。布局单独存放在 `%APPDATA%\agentBar\layout.txt`，缺失或无法识别时使用双列卡片。紧凑列表和双列卡片共用额度窗口、倒计时与 10% 剩余警戒线，切换不影响语言文件或刷新周期。
 - macOS 的 `QuotaWindow` 可表示已用百分比或账户余额。顶部可切换剩余或已用，余额始终显示金额并按参考满额计算进度。正常进度条按平台着色，可信读数的剩余比例不超过 20% 时标红。过期窗口等待新数据，旧读数变灰，无限额度只显示权益。
 - `AppConfig.panelLayout` 默认值为 `dualColumn`，旧配置缺少此项或值未知时也使用双列。`compactList` 对应紧凑列表。布局只改变展示，切换不会重新采集、改动排序或覆盖凭据草稿。
 - [PanelRow](../Sources/agentBar/Models/PanelReadings.swift) 按已有顺序将同组相邻的百分比周期配对。两种布局共用 [PanelReadingsView](../Sources/agentBar/Views/PanelReadingsView.swift)。单周期、余额、带详细说明的读数和无限额度不参与配对。
